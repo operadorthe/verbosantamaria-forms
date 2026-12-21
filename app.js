@@ -23,8 +23,6 @@
     sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
     camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'
   };
-  // Quem atende em Perfil > Falar com o administrador
-  var SUPORTE = { nome: "Querã Abraão", tel: "(89) 98130-8478", wa: "5589981308478" };
   var PAPEL = { admin: "Administrador", lideranca: "Liderança" };
   var A = {
     ymd: function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); },
@@ -449,9 +447,15 @@
     function meusForms() {
       tela("forms", "Meus formulários", '<section class="card pf-sec"><div class="pf-chips">' + (fs.length ? fs.map(function (f) { return '<span class="pf-chip">' + esc(f.title) + "</span>"; }).join("") : '<span class="mu">Nenhum formulário liberado ainda.</span>') + '</div><p class="mu pf-nota">Os formulários são liberados por um administrador.</p></section>');
     }
-    function contato() {
-      var wa = "https://wa.me/" + SUPORTE.wa + "?text=" + encodeURIComponent("Olá, " + SUPORTE.nome.split(" ")[0] + "! Preciso de ajuda com o app VerboSantaMaria.");
-      tela("contato", "Falar com o administrador", '<section class="card pf-cab">' + av({ nome: SUPORTE.nome }, "grande") + '<div class="pf-id"><strong>' + SUPORTE.nome + '</strong><small>Administrador do app</small></div></section><section class="card pf-sec"><p class="mu" style="margin-bottom:14px">Dúvida, problema no app ou acesso a um formulário? Chame por aqui.</p><a class="btn wa" style="width:100%;gap:8px;margin-bottom:16px" href="' + esc(wa) + '" target="_blank" rel="noopener"><span style="width:20px;height:20px;display:grid" aria-hidden="true">' + I(IC.balao) + '</span>Chamar no WhatsApp</a><div class="pf-ver"><span>Telefone</span><b><a href="' + esc(wa) + '" target="_blank" rel="noopener">' + SUPORTE.tel + '</a></b></div></section>');
+    // Nome e telefone ficam no banco (est_contato): só quem tem login vê
+    async function contato() {
+      tela("contato", "Falar com o administrador", '<div id="pf-cont"><section class="card pf-cab" aria-hidden="true">' + SK("92px", 92, ";border-radius:50%;flex:none") + '<div class="sk-c">' + SK("70%", 20) + SK("50%", 13) + '</div></section><section class="card pf-sec sk-c" aria-hidden="true">' + SK("90%", 14) + SK("100%", 50, ";border-radius:999px") + SK("100%", 20) + "</section></div>");
+      var r = await sb.from("est_contato").select("nome,telefone").limit(1), c = r.data && r.data[0], el = $q("#pf-cont");
+      if (!el) return;
+      if (!c) { el.innerHTML = ""; return aviso("Não foi possível carregar o contato agora.", 1); }
+      var n = String(c.telefone).replace(/\D/g, ""), wa = esc("https://wa.me/55" + n + "?text=" + encodeURIComponent("Olá, " + c.nome.split(" ")[0] + "! Preciso de ajuda com o app VerboSantaMaria."));
+      el.className = "surge";
+      el.innerHTML = '<section class="card pf-cab">' + av({ nome: c.nome }, "grande") + '<div class="pf-id"><strong>' + esc(c.nome) + '</strong><small>Administrador do app</small></div></section><section class="card pf-sec"><p class="mu" style="margin-bottom:14px">Dúvida, problema no app ou acesso a um formulário? Chame por aqui.</p><a class="btn wa" style="width:100%;gap:8px;margin-bottom:16px" href="' + wa + '" target="_blank" rel="noopener"><span style="width:20px;height:20px;display:grid" aria-hidden="true">' + I(IC.balao) + '</span>Chamar no WhatsApp</a><div class="pf-ver"><span>Telefone</span><b><a href="' + wa + '" target="_blank" rel="noopener">' + esc(n.replace(/^(\d\d)(\d{4,5})(\d{4})$/, "($1) $2-$3")) + "</a></b></div></section>";
     }
     function sobre() {
       tela("sobre", "Sobre o app", '<section class="card pf-sobre"><img src="icon-192.png" alt="" width="72" height="72"><strong>VerboSantaMaria</strong><small>Verbo da Vida Santa Maria</small><span class="pf-chip">Versão ' + esc(ctx.ver) + '</span><p class="mu">Maná Diário, avisos e formulários da igreja num só lugar. O app se atualiza sozinho.</p></section>');
