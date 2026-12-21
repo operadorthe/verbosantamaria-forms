@@ -351,7 +351,7 @@
         bt.disabled = true;
         var r = await sb.rpc("enviar_aviso", { p_titulo: m.titulo, p_msg: m.msg });
         if (r.error) { bt.disabled = false; return aviso("Não foi possível enviar. " + (r.error.message || ""), 1); }
-        var p = await sb.functions.invoke("notificar", { body: { aviso: m } }).catch(function (e) { return { error: e }; });
+        var p = await sb.functions.invoke("quick-api", { body: { aviso: m } }).catch(function (e) { return { error: e }; });
         bt.disabled = false; ctx.contaSino();
         if (p.error) aviso("O aviso já está no sino de todos, mas não chegou como notificação no celular. Confira se a função “notificar” foi atualizada no Supabase.", 1);
         else aviso("Notificação enviada!");
