@@ -394,13 +394,18 @@
         var m = { titulo: t.value.trim(), msg: tx.value.trim() };
         if (!m.titulo || !m.msg) return aviso("Preencha o título e a mensagem.", 1);
         if (!confirm("Enviar esta notificação para todos do app?")) return;
-        bt.disabled = true;
+        bt.disabled = true; aviso("Enviando…");
         var r = await sb.rpc("enviar_aviso", { p_titulo: m.titulo, p_msg: m.msg });
         if (r.error) { bt.disabled = false; return aviso("Não foi possível enviar. " + (r.error.message || ""), 1); }
         var p = await sb.functions.invoke("quick-api", { body: { aviso: m } }).catch(function (e) { return { error: e }; });
         bt.disabled = false; ctx.contaSino();
-        if (p.error) aviso("O aviso já está no sino de todos, mas não chegou como notificação no celular. Confira se a função “notificar” foi atualizada no Supabase.", 1);
-        else aviso("Notificação enviada!");
+        if (p.error) {
+          // mostra o motivo real: resposta da função (HTTP) ou falha de conexão
+          var c = p.error.context, det = c && c.status ? c.status + " " + String(await c.text().catch(function () { return ""; })).slice(0, 160) : p.error.message || "sem resposta";
+          return aviso("O aviso já está no sino de todos, mas não chegou como notificação no celular. Motivo: " + det, 1);
+        }
+        var q = (p.data && p.data.enviados) || 0;
+        aviso(q ? "Notificação enviada para " + q + (q == 1 ? " aparelho." : " aparelhos.") : "O aviso está no sino de todos, mas nenhum aparelho recebeu a notificação.", !q);
       };
     }
     function meusForms() {
