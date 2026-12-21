@@ -18,10 +18,13 @@
     senha: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     sino: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
     form: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    balao: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
     sobre: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
     sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
     camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'
   };
+  // Quem atende em Perfil > Falar com o administrador
+  var SUPORTE = { nome: "Querã Abraão", tel: "(89) 98130-8478", wa: "5589981308478" };
   var PAPEL = { admin: "Administrador", lideranca: "Liderança" };
   var A = {
     ymd: function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); },
@@ -332,7 +335,7 @@
         '<button type="button" class="pf-topo-card" data-pf="editar">' + av(eu, "grande") + '<span class="pf-id"><strong>' + esc(eu.nome || "Sem nome") + "</strong><small>" + esc(eu.email) + '</small><span class="pf-papel ' + esc(eu.role) + '">' + esc(PAPEL[eu.role] || "") + '</span></span><span class="pf-sta">' + I(IC.seta) + "</span></button>" +
         grupo("Conta", item("editar", IC.perfil, "Editar perfil") + item("senha", IC.senha, "Senha e segurança") + item("avisos", IC.sino, "Notificações", sinoOn() ? "Ativadas" : "Desligadas") + item("forms", IC.form, "Meus formulários", admin ? "Todos" : String(fs.length))) +
         (admin && !ctx.lite ? grupo("Gestão", item("acessos", IC.pessoas, "Gerenciar acessos", pend ? '<b class="pf-bolha">' + pend + "</b>" : "") + item("aviso", IC.sino, "Enviar notificação")) : "") +
-        grupo("App", item("sobre", IC.sobre, "Sobre o app")) +
+        grupo("App", item("contato", IC.balao, "Falar com o administrador") + item("sobre", IC.sobre, "Sobre o app")) +
         '<div class="pf-grupo pf-g-sair">' + item("sair", IC.sair, "Sair da conta", "", "perigo") + "</div>";
     }
     function tela(id, titulo, corpo) {
@@ -384,15 +387,56 @@
     function enviarAviso() {
       var MOD = [["📢 Aviso", "📢 Aviso da igreja", ""], ["🙏 Oração", "🙏 Pedido de oração", ""], ["✨ App", "✨ App atualizado", "Tem novidade no app. Toque para conferir!"]];
       tela("aviso", "Enviar notificação", '<section class="card pf-sec"><p class="mu" style="margin-bottom:12px">Aparece no sino de todos que têm acesso ao app e chega no celular de quem ativou as notificações.</p><div class="pf-mods">' + MOD.map(function (m, i) { return '<button type="button" class="pf-mod" data-mod="' + i + '">' + m[0] + "</button>"; }).join("") + "</div>" +
-        '<div class="f"><label class="q" for="pf-avt">Título</label><input id="pf-avt" maxlength="80"></div><div class="f"><label class="q" for="pf-avm">Mensagem</label><textarea id="pf-avm" rows="3" maxlength="240"></textarea></div><p class="q">Prévia</p><div class="pf-prev"><span class="pf-prev-app">VerboSantaMaria · agora</span><b id="pf-pvt"></b><span id="pf-pvm"></span></div><button class="btn" id="pf-avok" type="button">Enviar para todos</button></section>');
+        '<div class="f"><label class="q" for="pf-avt">Título</label><input id="pf-avt" maxlength="80"></div><div class="f"><label class="q" for="pf-avm">Mensagem</label><textarea id="pf-avm" rows="3" maxlength="240"></textarea></div><p class="q">Prévia</p><div class="pf-prev"><span class="pf-prev-app">VerboSantaMaria · agora</span><b id="pf-pvt"></b><span id="pf-pvm"></span></div><p class="q" style="margin-top:20px">Quando</p><div class="pf-mods" id="pf-avq"><button type="button" class="pf-mod on" data-q="ja" aria-pressed="true">Enviar agora</button><button type="button" class="pf-mod" data-q="prog" aria-pressed="false">🕒 Programar</button></div>' +
+        '<div id="pf-avp" hidden><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="f"><label class="q" for="pf-avd">Data</label><input id="pf-avd" type="date"></div><div class="f"><label class="q" for="pf-avh">Horário</label><input id="pf-avh" type="time"></div></div><div class="f"><label class="q" for="pf-avr">Repetir</label><select id="pf-avr"><option value="uma">Não repetir</option><option value="dia">Todo dia</option><option value="semana">Toda semana, nesse dia</option></select></div></div>' +
+        '<button class="btn" id="pf-avok" type="button">Enviar para todos</button></section><div id="pf-progs"></div>');
       var t = $q("#pf-avt"), tx = $q("#pf-avm"), bt = $q("#pf-avok");
       var prev = function () { $q("#pf-pvt").textContent = t.value.trim() || "Título"; $q("#pf-pvm").textContent = tx.value.trim() || "Mensagem"; };
       var usa = function (i) { t.value = MOD[i][1]; tx.value = MOD[i][2]; main.querySelectorAll(".pf-mod").forEach(function (b) { b.classList.toggle("on", b.dataset.mod == i); }); prev(); };
       $q(".pf-mods").onclick = function (e) { var b = e.target.closest("[data-mod]"); if (b) usa(+b.dataset.mod); };
       t.oninput = tx.oninput = prev; usa(0);
+      var prog = false, dia = $q("#pf-avd"), hora = $q("#pf-avh"), rep = $q("#pf-avr");
+      var daqui = new Date(Date.now() + 36e5); dia.min = A.hoje(); dia.value = A.ymd(daqui); hora.value = String(daqui.getHours()).padStart(2, "0") + ":00";
+      $q("#pf-avq").onclick = function (e) {
+        var b = e.target.closest("[data-q]"); if (!b) return; prog = b.dataset.q == "prog";
+        this.querySelectorAll("[data-q]").forEach(function (x) { x.classList.toggle("on", x == b); x.setAttribute("aria-pressed", x == b); });
+        $q("#pf-avp").hidden = !prog; bt.textContent = prog ? "Programar aviso" : "Enviar para todos"; aviso("");
+      };
+      var quandoTx = function (p) {
+        var d = new Date(p.proximo), h = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        if (p.repete == "dia") return "Todo dia às " + h;
+        var sem = d.toLocaleDateString("pt-BR", { weekday: "long" });
+        if (p.repete == "semana") return (/^(s.bado|domingo)$/.test(sem) ? "Todo " : "Toda ") + sem + " às " + h;
+        return A.longa(A.ymd(d)) + " às " + h;
+      };
+      var progs = async function () {
+        var r = await sb.from("avisos_programados").select("id,titulo,msg,proximo,repete").order("proximo", { ascending: true }), el = $q("#pf-progs");
+        if (!el || r.error) return;
+        el.innerHTML = r.data.length ? '<p class="pf-gt">Programadas</p>' + r.data.map(function (p) { return '<div class="mb"><div class="mi"><strong>' + esc(p.titulo) + "</strong><small>" + esc(p.msg) + '</small></div><button type="button" class="btn sec sm" data-prog="' + esc(p.id) + '">Cancelar</button><small class="ma" style="color:var(--laranja)">🕒 ' + esc(quandoTx(p)) + "</small></div>"; }).join("") : "";
+      };
+      $q("#pf-progs").onclick = async function (e) {
+        var b = e.target.closest("[data-prog]"); if (!b || !confirm("Cancelar este aviso programado?")) return;
+        b.disabled = true; var r = await sb.from("avisos_programados").delete().eq("id", b.dataset.prog);
+        if (r.error) { b.disabled = false; return aviso("Não foi possível cancelar. " + (r.error.message || ""), 1); }
+        aviso("Aviso cancelado."); progs();
+      };
+      progs();
+      var programar = async function (m) {
+        var d = new Date(dia.value + "T" + hora.value);
+        if (isNaN(d)) return aviso("Escolha a data e o horário.", 1);
+        if (d <= new Date()) return aviso("Esse horário já passou. Escolha outro.", 1);
+        var p = { proximo: d.toISOString(), repete: rep.value };
+        if (!confirm("Programar para todos do app?\n\n" + quandoTx(p))) return;
+        bt.disabled = true; aviso("Programando…");
+        var r = await sb.rpc("programar_aviso", { p_titulo: m.titulo, p_msg: m.msg, p_quando: p.proximo, p_repete: p.repete });
+        bt.disabled = false;
+        if (r.error) return aviso("Não foi possível programar. " + (r.error.message || ""), 1);
+        aviso("Aviso programado: " + quandoTx(p) + "."); progs();
+      };
       bt.onclick = async function () {
         var m = { titulo: t.value.trim(), msg: tx.value.trim() };
         if (!m.titulo || !m.msg) return aviso("Preencha o título e a mensagem.", 1);
+        if (prog) return programar(m);
         if (!confirm("Enviar esta notificação para todos do app?")) return;
         bt.disabled = true; aviso("Enviando…");
         var r = await sb.rpc("enviar_aviso", { p_titulo: m.titulo, p_msg: m.msg });
@@ -405,12 +449,16 @@
     function meusForms() {
       tela("forms", "Meus formulários", '<section class="card pf-sec"><div class="pf-chips">' + (fs.length ? fs.map(function (f) { return '<span class="pf-chip">' + esc(f.title) + "</span>"; }).join("") : '<span class="mu">Nenhum formulário liberado ainda.</span>') + '</div><p class="mu pf-nota">Os formulários são liberados por um administrador.</p></section>');
     }
+    function contato() {
+      var wa = "https://wa.me/" + SUPORTE.wa + "?text=" + encodeURIComponent("Olá, " + SUPORTE.nome.split(" ")[0] + "! Preciso de ajuda com o app VerboSantaMaria.");
+      tela("contato", "Falar com o administrador", '<section class="card pf-cab">' + av({ nome: SUPORTE.nome }, "grande") + '<div class="pf-id"><strong>' + SUPORTE.nome + '</strong><small>Administrador do app</small></div></section><section class="card pf-sec"><p class="mu" style="margin-bottom:14px">Dúvida, problema no app ou acesso a um formulário? Chame por aqui.</p><a class="btn wa" style="width:100%;gap:8px;margin-bottom:16px" href="' + esc(wa) + '" target="_blank" rel="noopener"><span style="width:20px;height:20px;display:grid" aria-hidden="true">' + I(IC.balao) + '</span>Chamar no WhatsApp</a><div class="pf-ver"><span>Telefone</span><b><a href="' + esc(wa) + '" target="_blank" rel="noopener">' + SUPORTE.tel + '</a></b></div></section>');
+    }
     function sobre() {
       tela("sobre", "Sobre o app", '<section class="card pf-sobre"><img src="icon-192.png" alt="" width="72" height="72"><strong>VerboSantaMaria</strong><small>Verbo da Vida Santa Maria</small><span class="pf-chip">Versão ' + esc(ctx.ver) + '</span><p class="mu">Maná Diário, avisos e formulários da igreja num só lugar. O app se atualiza sozinho.</p></section>');
     }
     main.onclick = function (e) {
       var t = e.target.closest("[data-pf]"); if (!t || !main.contains(t)) return;
-      ({ voltar: function () { history.back(); }, editar: editar, senha: senha, forms: meusForms, sobre: sobre, aviso: enviarAviso, avisos: function () { document.getElementById("sino").click(); }, acessos: function () { ctx.ir("acessos"); }, sair: function () { if (confirm("Sair da conta neste aparelho?")) ctx.sair(); } })[t.dataset.pf]();
+      ({ voltar: function () { history.back(); }, editar: editar, senha: senha, forms: meusForms, contato: contato, sobre: sobre, aviso: enviarAviso, avisos: function () { document.getElementById("sino").click(); }, acessos: function () { ctx.ir("acessos"); }, sair: function () { if (confirm("Sair da conta neste aparelho?")) ctx.sair(); } })[t.dataset.pf]();
     };
     pfVolta = function () { if (sub && main.querySelector(".pf-bar") && !(history.state || {}).pf && (history.state || {}).t == "perfil") lista(); };
     lista();
