@@ -199,10 +199,35 @@
   }
   var atalhoCres = function () { return '<button type="button" class="cr-atalho" data-cr-ver><span class="cr-atalho-ic">' + I(IC.sobe) + "</span><span><strong>Como a igreja está crescendo</strong><small>Cultos e Acolhe desde o primeiro registro até hoje</small></span>" + I(IC.seta, "cr-atalho-seta") + "</button>"; };
 
+  // ---------- Esqueletos de carregamento ----------
+  var SK = function (l, a, x) { return '<span class="sk" style="width:' + l + ";height:" + a + "px" + (x || "") + '"></span>'; };
+  var SK_MANA = '<div class="in-mana-box sk-cx" aria-hidden="true"><div class="sk-l">' + SK("40px", 40, ";flex:none") + '<div class="sk-c">' + SK("45%", 11) + SK("70%", 15) + SK("34%", 12) + '</div></div><div class="sk-ds">' + SK("26px", 26, ";border-radius:50%").repeat(7) + "</div></div>";
+  // Ao abrir com o login feito, a moldura do app aparece na hora, com os blocos no lugar do conteúdo
+  function esqueleto() {
+    var sp = document.getElementById("sp"), top = document.querySelector("#shell>.top").cloneNode(true);
+    top.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
+    top.querySelectorAll(".nav-ind,.nt-n").forEach(function (e) { e.remove(); });
+    top.querySelectorAll("nav button").forEach(function (e, i) { e.classList.toggle("on", !i); e.removeAttribute("data-t"); });
+    var m = document.createElement("div"); m.className = "main";
+    m.innerHTML = '<div class="in-wrap"><div class="in-hero sk-c">' + SK("62%", 27) + SK("78%", 14) + SK("66%", 14) + "</div>" + SK_MANA + '<div class="in-dests"><div class="in-dest sk-c sk-cx">' + SK("60%", 16) + SK("34%", 22) + SK("90%", 12) + '</div><div class="in-dest sk-c sk-cx">' + SK("60%", 16) + SK("34%", 22) + SK("90%", 12) + '</div></div><div class="in-tit">' + SK("42%", 18) + '</div><div class="in-bloco sk-cx">' + SK("64%", 14) + SK("80%", 12) + '<div class="in-vs">' + SK("100%", 54).repeat(6) + "</div></div></div>";
+    sp.innerHTML = ""; sp.classList.add("esq"); sp.inert = true; sp.appendChild(top); sp.appendChild(m);
+    new MutationObserver(function (_, o) { if (sp.hidden) { o.disconnect(); setTimeout(function () { sp.innerHTML = ""; }, 700); } }).observe(sp, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  var chaveMana = "";
+  function guardaMana() { try { localStorage.setItem(chaveMana, JSON.stringify({ mana: memo.mana, lidos: memo.lidos })); } catch (e) {} }
+  function cartaoMana() {
+    var mana = memo.mana;
+    if (!(mana && /^https:\/\/verbodavida\.org\.br\//.test(mana.url))) return "";
+    var mt = String(mana.titulo).split(/\s+[-–]\s+/), mdia = mt.length > 1 ? cap(mt[0].toLowerCase()) : "", mnome = mt.length > 1 ? mt.slice(1).join(" – ") : mana.titulo;
+    return '<div class="in-mana-box"><button type="button" class="in-mana" data-in-mana><span class="in-mana-ic">' + I(IC.livro) + '</span><span class="in-mana-tx"><small>Maná Diário' + (mdia ? " · " + esc(mdia) : "") + "</small><strong>" + esc(mnome) + '</strong><span class="in-mana-ler">Ler devocional' + I(IC.dir) + "</span></span></button>" + semanaMana() + "</div>";
+  }
+
   // ---------- Início ----------
   var saudacao = function () { var h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; };
   async function abrirInicio(ctx) {
     var main = ctx.main, sb = ctx.sb;
+    // O último Maná fica guardado no aparelho: nas próximas aberturas ele já aparece junto com o resto
+    if (!chaveMana) { chaveMana = "est_mana_" + ctx.meuId(); try { var g = JSON.parse(localStorage.getItem(chaveMana) || "{}"); memo.mana = g.mana; memo.lidos = g.lidos || []; } catch (e) {} }
     var desenha = function () {
       var hj = A.hoje(), eu = ctx.eu(), resp = ctx.resp(), forms = ctx.forms(), mana = memo.mana;
       var tem = function (s) { return forms.some(function (x) { return x.slug == s; }); };
@@ -219,10 +244,8 @@
 
       var h = '<header class="in-hero"><h1>' + saudacao() + (nome ? ", " + esc(nome) : "") + '!</h1><p class="in-sub">' + esc([eu.cargo || PAPEL[eu.role], "Verbo da Vida Santa Maria"].filter(Boolean).join(" • ")) + '</p><p class="in-hoje">' + I(IC.cal) + esc(A.longa(hj)) + " de " + hj.slice(0, 4) + "</p></header>";
 
-      if (mana && /^https:\/\/verbodavida\.org\.br\//.test(mana.url)) {
-        var mt = String(mana.titulo).split(/\s+[-–]\s+/), mdia = mt.length > 1 ? cap(mt[0].toLowerCase()) : "", mnome = mt.length > 1 ? mt.slice(1).join(" – ") : mana.titulo;
-        h += '<div class="in-mana-box"><button type="button" class="in-mana" data-in-mana><span class="in-mana-ic">' + I(IC.livro) + '</span><span class="in-mana-tx"><small>Maná Diário' + (mdia ? " · " + esc(mdia) : "") + "</small><strong>" + esc(mnome) + '</strong><span class="in-mana-ler">Ler devocional' + I(IC.dir) + "</span></span></button>" + semanaMana() + "</div>";
-      }
+      // Enquanto o Maná não chega, o esqueleto guarda o lugar: nada pula na tela
+      h += '<div id="mn-lugar">' + (mana || memo.buscou ? cartaoMana() : SK_MANA) + "</div>";
 
       var cartao = function (cls, ic, t, n, leg, ir, pct) { return '<button type="button" class="in-dest ' + cls + '" data-in-ir="' + ir + '"><span class="in-dest-cab">' + I(ic, "in-dest-ic") + "<span>" + t + "</span>" + I(IC.seta, "in-chev") + "</span><b>" + N(n) + "</b><small>" + leg + '</small><i style="--p:' + Math.round(Math.max(6, Math.min(100, pct || 0))) + '%"></i></button>'; };
       var dd = [];
@@ -255,20 +278,25 @@
     main.onclick = function (ev) {
       if (!main.querySelector(".in-wrap")) return;
       var t = ev.target, x;
-      if ((x = t.closest("[data-mn-dia]"))) return marcarMana(sb, x.dataset.mnDia);
+      if ((x = t.closest("[data-mn-dia]"))) return marcarMana(sb, x.dataset.mnDia).then(guardaMana);
       if (t.closest("[data-in-mana]")) return lerMana(memo.mana, sb);
       if (t.closest("[data-cr-ver]")) return verCrescimento(calcula(ctx.resp()));
       if ((x = t.closest("[data-in-resp]"))) return ctx.abrirResposta(+x.dataset.inResp);
       if ((x = t.closest("[data-in-ir]"))) ctx.ir(x.dataset.inIr);
     };
-    var antes = JSON.stringify([memo.mana, memo.lidos]);
+    var antes = cartaoMana();
     var r = await Promise.all([
       sb.from("mana").select("url,titulo,texto").order("created_at", { ascending: false }).limit(1),
       sb.from("mana_lido").select("dia").gte("dia", A.ymd(new Date(Date.now() - 60 * 864e5)))
     ]).catch(function () { return []; });
     if (r[0] && r[0].data && r[0].data[0]) { memo.mana = r[0].data[0]; memo.mana.titulo = puro(memo.mana.titulo); }
     if (r[1] && r[1].data) memo.lidos = r[1].data.map(function (x) { return x.dia; });
-    if (main.querySelector(".in-wrap") && JSON.stringify([memo.mana, memo.lidos]) != antes) { var y = main.scrollTop; desenha(); main.scrollTop = y; }
+    memo.buscou = true; if (memo.mana) guardaMana();
+    // Troca só o cartão do Maná, com transição; o resto da tela não é redesenhado
+    var lugar = document.getElementById("mn-lugar"), novo = cartaoMana();
+    if (!lugar || (novo && novo == antes)) return;
+    if (!novo) { lugar.style.height = lugar.offsetHeight + "px"; lugar.offsetHeight; lugar.classList.add("some"); lugar.style.height = "0px"; return; }
+    lugar.innerHTML = novo; lugar.firstElementChild.classList.add("surge");
   }
   // Leitura do Maná Diário dentro do app (texto vem limpo do servidor: só tags de texto, sem atributos)
   function lerMana(m, sb) {
@@ -356,7 +384,7 @@
     function enviarAviso() {
       var MOD = [["📢 Aviso", "📢 Aviso da igreja", ""], ["🙏 Oração", "🙏 Pedido de oração", ""], ["✨ App", "✨ App atualizado", "Tem novidade no app. Toque para conferir!"]];
       tela("aviso", "Enviar notificação", '<section class="card pf-sec"><p class="mu" style="margin-bottom:12px">Aparece no sino de todos que têm acesso ao app e chega no celular de quem ativou as notificações.</p><div class="pf-mods">' + MOD.map(function (m, i) { return '<button type="button" class="pf-mod" data-mod="' + i + '">' + m[0] + "</button>"; }).join("") + "</div>" +
-        '<div class="f"><label class="q" for="pf-avt">Título</label><input id="pf-avt" maxlength="80"></div><div class="f"><label class="q" for="pf-avm">Mensagem</label><textarea id="pf-avm" rows="3" maxlength="240"></textarea></div><p class="q">Prévia</p><div class="pf-prev"><span class="pf-prev-app">A Estação · agora</span><b id="pf-pvt"></b><span id="pf-pvm"></span></div><button class="btn" id="pf-avok" type="button">Enviar para todos</button></section>');
+        '<div class="f"><label class="q" for="pf-avt">Título</label><input id="pf-avt" maxlength="80"></div><div class="f"><label class="q" for="pf-avm">Mensagem</label><textarea id="pf-avm" rows="3" maxlength="240"></textarea></div><p class="q">Prévia</p><div class="pf-prev"><span class="pf-prev-app">VerboSantaMaria · agora</span><b id="pf-pvt"></b><span id="pf-pvm"></span></div><button class="btn" id="pf-avok" type="button">Enviar para todos</button></section>');
       var t = $q("#pf-avt"), tx = $q("#pf-avm"), bt = $q("#pf-avok");
       var prev = function () { $q("#pf-pvt").textContent = t.value.trim() || "Título"; $q("#pf-pvm").textContent = tx.value.trim() || "Mensagem"; };
       var usa = function (i) { t.value = MOD[i][1]; tx.value = MOD[i][2]; main.querySelectorAll(".pf-mod").forEach(function (b) { b.classList.toggle("on", b.dataset.mod == i); }); prev(); };
@@ -379,7 +407,7 @@
       tela("forms", "Meus formulários", '<section class="card pf-sec"><div class="pf-chips">' + (fs.length ? fs.map(function (f) { return '<span class="pf-chip">' + esc(f.title) + "</span>"; }).join("") : '<span class="mu">Nenhum formulário liberado ainda.</span>') + '</div><p class="mu pf-nota">Os formulários são liberados por um administrador.</p></section>');
     }
     function sobre() {
-      tela("sobre", "Sobre o app", '<section class="card pf-sobre"><img src="icon-192.png" alt="" width="72" height="72"><strong>A Estação</strong><small>Verbo da Vida Santa Maria</small><span class="pf-chip">Versão ' + esc(ctx.ver) + '</span><p class="mu">Maná Diário, avisos e formulários da igreja num só lugar. O app se atualiza sozinho.</p></section>');
+      tela("sobre", "Sobre o app", '<section class="card pf-sobre"><img src="icon-192.png" alt="" width="72" height="72"><strong>VerboSantaMaria</strong><small>Verbo da Vida Santa Maria</small><span class="pf-chip">Versão ' + esc(ctx.ver) + '</span><p class="mu">Maná Diário, avisos e formulários da igreja num só lugar. O app se atualiza sozinho.</p></section>');
     }
     main.onclick = function (e) {
       var t = e.target.closest("[data-pf]"); if (!t || !main.contains(t)) return;
@@ -413,7 +441,7 @@
   async function abrirSino(ctx) {
     if (document.querySelector(".nt-fundo")) return;
     var sb = ctx.sb, f = document.createElement("div"); f.className = "nt-fundo";
-    f.innerHTML = '<div class="nt-pain" role="dialog" aria-modal="true" aria-label="Notificações"><div class="nt-cab"><h2>Notificações</h2><button type="button" class="nt-todas" hidden>Marcar todas como lidas</button><button type="button" class="x" aria-label="Fechar">✕</button></div><div class="nt-ls"><p class="mu nt-vz">Carregando…</p></div></div>';
+    f.innerHTML = '<div class="nt-pain" role="dialog" aria-modal="true" aria-label="Notificações"><div class="nt-cab"><h2>Notificações</h2><button type="button" class="nt-todas" hidden>Marcar todas como lidas</button><button type="button" class="x" aria-label="Fechar">✕</button></div><div class="nt-ls">' + ('<div class="nt-it" aria-hidden="true"><span class="sk-c">' + SK("55%", 14) + SK("85%", 12) + SK("22%", 10) + "</span></div>").repeat(3) + "</div></div>";
     document.body.appendChild(f); f.querySelector(".x").focus();
     var ls = f.querySelector(".nt-ls"), todas = f.querySelector(".nt-todas");
     var tecla = function (e) { if (e.key == "Escape") fecha(); }, fecha = function () { f.remove(); document.removeEventListener("keydown", tecla); };
@@ -428,12 +456,12 @@
     var r = await sb.from("notificacoes").select("id,titulo,corpo,ir,lida,created_at").order("created_at", { ascending: false }).limit(60);
     if (r.error) { ls.innerHTML = '<p class="mu nt-vz">Não foi possível carregar as notificações.</p>'; return; }
     todas.hidden = !r.data.some(function (n) { return !n.lida; });
-    ls.innerHTML = r.data.length ? r.data.map(function (n) { return '<button type="button" class="nt-it' + (n.lida ? "" : " nova") + '" data-nt="' + esc(n.id) + '" data-ir="' + (n.ir == "caixa" ? "caixa" : "inicio") + '"><i class="nt-pt"></i><span class="nt-tx"><strong>' + esc(n.titulo) + "</strong>" + (n.corpo ? "<span>" + esc(n.corpo) + "</span>" : "") + "<small>" + quando(n.created_at) + "</small></span></button>"; }).join("") : '<p class="mu nt-vz">Nenhuma notificação por enquanto.</p>';
+    ls.classList.add("surge"); ls.innerHTML = r.data.length ? r.data.map(function (n) { return '<button type="button" class="nt-it' + (n.lida ? "" : " nova") + '" data-nt="' + esc(n.id) + '" data-ir="' + (n.ir == "caixa" ? "caixa" : "inicio") + '"><i class="nt-pt"></i><span class="nt-tx"><strong>' + esc(n.titulo) + "</strong>" + (n.corpo ? "<span>" + esc(n.corpo) + "</span>" : "") + "<small>" + quando(n.created_at) + "</small></span></button>"; }).join("") : '<p class="mu nt-vz">Nenhuma notificação por enquanto.</p>';
   }
 
   // Menu: a marcação desliza até a aba tocada e a página acompanha
   function menuDeslizante() {
-    var nav = document.querySelector(".top nav");
+    var nav = document.querySelector("#shell>.top nav");
     if (!nav) return;
     var ind = document.createElement("span");
     ind.className = "nav-ind";
@@ -503,5 +531,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", menu); else menu();
   function menu() { menuDeslizante(); esconderAoRolar(); }
 
-  self.Estacao = { inicio: abrirInicio, perfil: abrirPerfil, av: av, sino: abrirSino, contaSino: contaSino, sinoMudou: sinoMudou, atalhoCres: atalhoCres, crescimento: function (resp) { verCrescimento(calcula(resp)); }, _calcula: calcula };
+  self.Estacao = { esqueleto: esqueleto, inicio: abrirInicio, perfil: abrirPerfil, av: av, sino: abrirSino, contaSino: contaSino, sinoMudou: sinoMudou, atalhoCres: atalhoCres, crescimento: function (resp) { verCrescimento(calcula(resp)); }, _calcula: calcula };
 })();

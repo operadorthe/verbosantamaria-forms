@@ -451,7 +451,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .np-l{list-style:none;margin:0 0 18px;padding:0;text-align:left;display:grid;gap:6px}.np-l li{padding:9px 12px;border-radius:12px;background:rgba(255,250,213,.06);border:1px solid var(--linha);font-size:14px;color:var(--creme)}
 .np-card .btn{width:100%}.np-card .lk{margin-top:4px;font-size:14px;opacity:.75}.np-dica{display:block;margin-top:6px;font-size:12px;color:var(--mudo)}
 @keyframes npAp{from{opacity:0}}@keyframes npSobe{from{opacity:0;transform:translateY(24px) scale(.96)}}@keyframes npBalanca{0%,100%{transform:none}20%{transform:rotate(-12deg)}40%{transform:rotate(11deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(5deg)}}
-.inst{background:linear-gradient(180deg,rgba(20,36,24,.35),rgba(20,36,24,.88) 38%,#142418 62%),#142418 url(hero.jpg) 30% 0/auto 62vh no-repeat}
+.inst{background:#142418 url(fundo.jpg) center/cover no-repeat}
 .inst-ps li:first-child>span,.np-sino{color:var(--mata)}
 .np-passo{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(242,140,75,.55);text-align:left;font-size:13.5px;line-height:1.4;color:var(--creme)}
 .np-passo b{color:var(--laranja)}
@@ -462,6 +462,23 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .cr-pv{font-size:8.5px;font-weight:600;fill:rgba(255,250,213,.72);paint-order:stroke;stroke:#1b3021;stroke-width:3px}
 .cr-bv{font-size:9.5px}.cr-tp{display:grid;gap:4px;font-size:13.5px}.cr-tp small{color:var(--mudo)}.cr-tp .cr-ab b small{color:inherit}
 .cr-bsel{min-height:2.8em}.bars .col small{font-size:11px;white-space:nowrap}
+/* como um aplicativo: segurar o dedo não seleciona a tela nem abre menu; campos e textos de leitura continuam copiáveis */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,.dr dd,.dr .hi p,.mana-tx{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* esqueletos: brilho lento, sem piscar */
+.sk{display:block;max-width:100%;border-radius:9px;background:linear-gradient(100deg,rgba(255,250,213,.07) 35%,rgba(255,250,213,.15) 50%,rgba(255,250,213,.07) 65%) 0 0/300% 100%;animation:skBrilho 2.2s ease-in-out infinite}
+@keyframes skBrilho{from{background-position:100% 0}to{background-position:0 0}}
+.sk-c{display:flex;flex-direction:column;gap:9px;flex:1;min-width:0}.sk-l{display:flex;gap:11px;padding:13px 12px 20.8px}.sk-ds{display:flex;gap:5px;padding:7px 12px 10px;border-top:1px solid rgba(227,185,90,.14)}
+.splash.esq{display:block;place-items:normal;overflow:hidden}.splash.esq .main{height:100%;overflow:hidden}.splash.esq .top{border:0;background:none}.splash.esq #perfil{opacity:.5}.splash.esq .av-t{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,250,213,.12);color:transparent}
+.splash.esq nav .on{background:rgba(255,250,213,.14)!important;border-color:rgba(255,250,213,.22)!important}
+.splash.esq img{width:auto;animation:none}
+/* a abertura se desfaz aos poucos em vez de cortar */
+.splash{transition:opacity .5s ease,visibility .5s}
+.splash[hidden]{display:grid!important;opacity:0;visibility:hidden;pointer-events:none}.splash.esq[hidden]{display:block!important}
+.surge{animation:surge .5s ease both}@keyframes surge{from{opacity:0}}
+#mn-lugar.some{opacity:0;overflow:hidden;transition:height .4s ease,opacity .3s}
+#app .fx-form,#app .lista,#app>h1,#app>.ok{animation:surge .45s ease both}
+@media(prefers-reduced-motion:reduce){.sk,.surge{animation:none}.splash{transition:none}}
 /* menu: marcação que desliza */
 .top nav{position:relative}
 .top nav .on{background:none!important;border-color:transparent!important}

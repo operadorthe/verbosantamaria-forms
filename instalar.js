@@ -20,11 +20,11 @@
   var passos = ios ? [
     'Toque em ' + COMP + ' <b>Compartilhar</b>, o quadrado com a seta para cima (se não aparecer, toque antes no menu <b>•••</b> ao lado do endereço).',
     'Role a lista e toque em ' + MAIS + ' <b>Adicionar à Tela de Início</b>, depois em <b>Adicionar</b>.',
-    'Pronto! Abra <b>A Estação</b> pelo ícone novo na sua tela de início.'
+    'Pronto! Abra o <b>VerboSantaMaria</b> pelo ícone novo na sua tela de início.'
   ] : [
     'Toque no menu ' + PONTOS + ' no canto de cima.',
     'Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>, depois confirme.',
-    'Pronto! Abra <b>A Estação</b> pelo ícone novo na sua tela de início.'
+    'Pronto! Abra o <b>VerboSantaMaria</b> pelo ícone novo na sua tela de início.'
   ];
   var el;
   function fechar() { if (!el) return; el.classList.add("saindo"); setTimeout(function () { el && el.remove(); el = null; }, 250); }
@@ -32,7 +32,7 @@
     el = document.createElement("div");
     el.className = "inst"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Instalar o aplicativo");
     el.innerHTML = '<div class="inst-c"><img class="inst-ic" src="icon-192.png" alt="">' +
-      '<h1>Adicione A Estação à sua tela de início</h1>' +
+      '<h1>Adicione o VerboSantaMaria à sua tela de início</h1>' +
       '<p class="inst-tx">Leve a igreja com você! Adicione o app à sua tela de início: é rápido, gratuito e você recebe o Maná Diário, os formulários preenchidos e os avisos da igreja direto no celular.</p><p class="inst-tx"><b>Depois de instalar, abra pelo ícone e ative as notificações</b>, para não perder nenhum aviso.</p>' +
       '<button class="btn inst-bt" id="in-bt" type="button" hidden>Instalar app</button>' +
       '<ol class="inst-ps">' + passos.map(function (p, i) { return '<li><span>' + (i + 1) + "</span><p>" + p + "</p></li>"; }).join("") + "</ol>" +

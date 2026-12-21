@@ -273,7 +273,7 @@
       }
       var f = (await api("forms?slug=eq." + encodeURIComponent(slug) + "&select=*"))[0];
       if (!f) { app.innerHTML = "<h1>Formulário não encontrado</h1><p class='mu'>Confira o link ou peça um novo à liderança.</p>"; return; }
-      document.title = f.title + " – A Estação";
+      document.title = f.title + " – VerboSantaMaria";
       if (f.ativo === false) { app.innerHTML = "<h1>" + esc(f.title) + "</h1><p class='mu'>Este formulário não está recebendo respostas no momento.</p>"; return; }
       var ok = function () {
         app.innerHTML = '<div class="ok"><img src="flor.png" alt=""><h1>Recebido!</h1><p>' + esc(f.success) + '</p><button class="btn" id="again">Enviar outro</button></div>';
