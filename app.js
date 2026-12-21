@@ -75,91 +75,129 @@
   }
   function atualizaLido(b) { var ok = (memo.lidos || []).indexOf(A.hoje()) >= 0; b.classList.toggle("ok", ok); b.setAttribute("aria-pressed", ok); b.innerHTML = ok ? "✓ Você leu o Maná de hoje" : "Marcar como lido"; }
 
-  // "Como a igreja está crescendo": totais dos relatórios de culto
+  // ---------- "Como a igreja está crescendo": relatórios de culto e fichas do Acolhe, desde o primeiro registro ----------
   var MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-  var pad = function (n) { return String(n).padStart(2, "0"); };
-  function crescimento(cr, completo) {
-    var M = (cr && cr.meses) || []; if (!M.some(function (x) { return x.c; })) return "";
-    var mapa = {}; M.forEach(function (x) { mapa[x.m] = x; });
-    var hoje = new Date(), ano = hoje.getFullYear(), mesAt = hoje.getMonth() + 1;
-    var junta = function (chaves) {
-      var s = { c: 0, pp: 0, pc: 0, v: 0, n: 0, e: 0, k: 0 };
-      chaves.forEach(function (ch) { var x = mapa[ch]; if (!x) return; s.c += x.c; if (x.p) { s.pp += x.p * x.c; s.pc += x.c; } s.v += x.v; s.n += x.n; s.e += x.e; s.k += x.k; });
-      s.p = s.pc ? Math.round(s.pp / s.pc) : 0; return s;
-    };
-    var periodo = function (a) { var l = []; for (var i = 1; i <= mesAt; i++) l.push(a + "-" + pad(i)); return l; };
-    var at = junta(periodo(ano)), pa = junta(periodo(ano - 1));
-    var ate = "";
-    if (cr.atual && cr.anterior && cr.atual.c) { at = cr.atual; pa = cr.anterior; var hd = String(cr.hoje || ""); ate = " até " + (+hd.slice(8, 10)) + " de " + MES[+hd.slice(5, 7) - 1]; } // mesmo intervalo de dias nos dois anos
-    else if (!at.c) { ano--; mesAt = 12; at = junta(periodo(ano)); pa = junta(periodo(ano - 1)); }
-    else if (mesAt < 12) ate = " até " + MES[mesAt - 1];
-    var var_ = function (a, b) { if (!b) return ""; var d = Math.round((a - b) / b * 100); return d ? '<em class="' + (d > 0 ? "sobe" : "desce") + '">' + (d > 0 ? "▲ " : "▼ ") + Math.abs(d) + "%</em>" : '<em>= igual</em>'; };
-    var tile = function (n, t, a, b, cls) { return '<div class="cr-t ' + cls + '"><b>' + N(n) + "</b><small>" + t + "</small>" + var_(a, b) + "</div>"; };
-    var h = completo ? '<section class="cr cr-full">' : '<div class="in-tit"><h3>' + I(IC.grafico, "in-raio ver") + 'Como a igreja está crescendo</h3><button type="button" class="in-link" data-cr-ver>Ver tudo' + I(IC.dir) + '</button></div><section class="card cr">';
-    h += '<p class="cr-sub">' + ano + ate + " · comparado ao mesmo período de " + (ano - 1) + "</p>";
-    h += '<div class="cr-ts">' + tile(at.c, "cultos", at.c, pa.c, "") + tile(at.p, "pessoas por culto, em média", at.p, pa.p, "") + tile(at.n, "novos nascimentos", at.n, pa.n, "dest") + tile(at.v, "visitantes", at.v, pa.v, "") + "</div>";
-
-    if (!completo) return h + '<button type="button" class="cr-mais" data-cr-ver>' + I(IC.grafico) + "Ver gráficos completos</button></section>";
-    // últimos 12 meses
-    var ult = []; for (var i = 11; i >= 0; i--) { var d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1); ult.push({ ch: d.getFullYear() + "-" + pad(d.getMonth() + 1), rot: MES[d.getMonth()] }); }
-    var W = 320, H = 120, X = function (i) { return 14 + i * (W - 28) / 11; };
-    var ps = ult.map(function (u) { return mapa[u.ch] && mapa[u.ch].p || null; }), val = ps.filter(Boolean);
-    if (val.length > 1) {
-      var mn = Math.min.apply(0, val), mx = Math.max.apply(0, val), fol = Math.max(8, (mx - mn) * 0.25); mn = Math.max(0, mn - fol); mx += fol;
-      var Y = function (v) { return 14 + (H - 34) * (1 - (v - mn) / (mx - mn)); };
-      var pts = ps.map(function (v, i) { return v ? [X(i), Y(v), i, v] : null; }).filter(Boolean);
-      var linha = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join("");
-      var area = linha + "L" + pts[pts.length - 1][0].toFixed(1) + " " + (H - 20) + "L" + pts[0][0].toFixed(1) + " " + (H - 20) + "Z";
-      var ul = pts[pts.length - 1], cw = (W - 28) / 11;
-      h += '<div class="cr-g"><p class="cr-gt">Pessoas por culto <small>média de cada mês · toque nos pontos</small></p><svg viewBox="0 0 ' + W + " " + H + '" class="cr-linha" role="img" aria-label="Média de pessoas por culto nos últimos 12 meses"><defs><linearGradient id="crA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C77D" stop-opacity=".45"/><stop offset="1" stop-color="#A9C77D" stop-opacity="0"/></linearGradient></defs>' +
-        '<path class="cr-area" d="' + area + '" fill="url(#crA)"/><path class="cr-l" d="' + linha + '" pathLength="1"/>' +
-        pts.map(function (p, i) { return '<circle class="cr-p' + (p === ul ? " on" : "") + '" style="--i:' + i + '" data-m="' + p[2] + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.8"/>'; }).join("") +
-        '<text class="cr-vl" x="' + Math.min(ul[0], W - 16).toFixed(1) + '" y="' + (ul[1] - 12).toFixed(1) + '" text-anchor="middle">' + ul[3] + "</text>" +
-        pts.map(function (p) { return '<rect class="cr-hit" data-crl="' + p[2] + '" data-v="' + p[3] + '" data-x="' + Math.min(Math.max(p[0], 16), W - 16).toFixed(1) + '" data-y="' + (p[1] - 12).toFixed(1) + '" x="' + (p[0] - cw / 2).toFixed(1) + '" y="0" width="' + cw.toFixed(1) + '" height="' + H + '"/>'; }).join("") +
-        ult.map(function (u, i) { return '<text class="cr-x" x="' + X(i).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + u.rot + "</text>"; }).join("") + "</svg></div>";
-    }
-    // colheita: novo nascimento, batismo no Espírito e orações por cura
-    var bs = ult.map(function (u) { var x = mapa[u.ch] || {}; return [x.n || 0, x.e || 0, x.k || 0]; });
-    var tmx = Math.max.apply(0, bs.map(function (b) { return b[0] + b[1] + b[2]; }));
-    if (tmx) {
-      var bw = (W - 28) / 12 * 0.56, base = H - 20, esc_ = (H - 36) / tmx, cw2 = (W - 28) / 11;
-      var NOME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-      var leg = function (b, i) { var u = ult[i], t = cap(NOME[+u.ch.slice(5) - 1]) + " de " + u.ch.slice(0, 4) + ": "; return t + (b[0] + b[1] + b[2] ? [[b[0], "novo nascimento", "novos nascimentos"], [b[1], "batismo no Espírito", "batismos no Espírito"], [b[2], "oração por cura", "orações por cura"]].map(function (x) { return "<b>" + N(x[0]) + "</b> " + (x[0] == 1 ? x[1] : x[2]); }).join(" · ") : "nenhum registro"); };
-      h += '<div class="cr-g"><p class="cr-gt">Colheita <small>por mês · toque nas barras</small></p><svg viewBox="0 0 ' + W + " " + H + '" class="cr-barras" role="img" aria-label="Novos nascimentos, batismos no Espírito e orações por cura nos últimos 12 meses">' +
-        bs.map(function (b, i) {
-          var y = base, out = "", cx = X(i);
-          [["cr-n", b[0]], ["cr-e", b[1]], ["cr-k", b[2]]].forEach(function (s) { if (!s[1]) return; var hh = Math.max(2, s[1] * esc_); y -= hh; out += '<rect class="' + s[0] + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2"/>'; });
-          var tot = b[0] + b[1] + b[2];
-          return '<g class="cr-b" style="--i:' + i + '">' + out + (tot ? '<text class="cr-bv" x="' + cx.toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle">' + tot + "</text>" : "") + "</g>";
-        }).join("") +
-        ult.map(function (u, i) { return '<text class="cr-x" x="' + X(i).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle">' + u.rot + "</text>"; }).join("") +
-        bs.map(function (b, i) { return '<rect class="cr-hit" data-crb="' + i + '" data-t="' + esc(leg(b, i)) + '" x="' + (X(i) - cw2 / 2).toFixed(1) + '" y="0" width="' + cw2.toFixed(1) + '" height="' + H + '"/>'; }).join("") + "</svg>" +
-        '<p class="cr-bsel">Toque em um mês para ver os números.</p><p class="cr-leg"><span><i class="cr-n"></i>Novo nascimento</span><span><i class="cr-e"></i>Batismo no Espírito</span><span><i class="cr-k"></i>Oração por cura</span></p></div>';
-    }
-    // por ano
-    var anos = {}; M.forEach(function (x) { var a = x.m.slice(0, 4); (anos[a] = anos[a] || []).push(x.m); });
-    var la = Object.keys(anos).sort().reverse().map(function (a) { return [a, junta(anos[a])]; }).filter(function (x) { return x[1].c; });
-    if (la.length > 1) {
-      var pmx = Math.max.apply(0, la.map(function (x) { return x[1].p; }));
-      h += '<div class="cr-g"><p class="cr-gt">Ano a ano</p><div class="cr-anos">' + la.map(function (x) { var s = x[1]; return '<div class="cr-ano"><span class="cr-an">' + x[0] + '</span><span class="cr-ab"><i style="--w:' + Math.round(s.p / pmx * 100) + '%"></i><b>' + N(s.p) + ' <small>por culto</small></b></span><small class="cr-ai">' + N(s.c) + " cultos · " + N(s.n) + " novos nascimentos · " + N(s.v) + " visitantes</small></div>"; }).join("") + "</div></div>";
-    }
-    h += '<p class="cr-av">' + I('<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>') + "<span>Os números deste painel vêm dos relatórios de culto. Quanto mais completos e em dia estiverem os registros do culto e do Acolhe, mais fiel e real fica este retrato da igreja.</span></p>";
-    return h + "</section>";
-  }
-  // Totais por mês e o mesmo intervalo de dias nos dois anos, a partir dos relatórios já carregados
+  var plural = function (n, um, muitos) { return "<b>" + N(n) + "</b> " + (n == 1 ? um : muitos); };
+  var diaDe = function (r) { return String(r.data.dia || "Culto").split(" - ")[0]; };
+  // Mais antigo primeiro; no mesmo dia vale a hora de início e, sem ela, a ordem de envio
+  var ordem = function (a, b) {
+    var x = dataDe(a), y = dataDe(b); if (x != y) return x < y ? -1 : 1;
+    var h = a.data.inicio, k = b.data.inicio; if (h && k && h != k) return h < k ? -1 : 1;
+    return a.created_at < b.created_at ? -1 : 1;
+  };
+  var soma = function (l) {
+    var s = { c: l.length, p: 0, v: 0, n: 0, e: 0, k: 0 };
+    l.forEach(function (r) { s.p += pres(r); s.v += +r.data.visitantes || 0; s.n += +r.data.nascimento || 0; s.e += +r.data.espirito || 0; s.k += +r.data.cura || 0; });
+    s.p = l.length ? Math.round(s.p / l.length) : 0; return s;
+  };
   function calcula(resp) {
-    var cultos = resp.filter(function (r) { return r.form_slug == "relatorio-culto"; });
-    var soma = function (l) {
-      var s = { c: l.length, p: 0, v: 0, n: 0, e: 0, k: 0 };
-      l.forEach(function (r) { s.p += pres(r); s.v += +r.data.visitantes || 0; s.n += +r.data.nascimento || 0; s.e += +r.data.espirito || 0; s.k += +r.data.cura || 0; });
-      s.p = l.length ? Math.round(s.p / l.length) : 0; return s;
+    var hj = A.hoje(), ano = +hj.slice(0, 4), mesHj = hj.slice(0, 7);
+    var de = function (slug) { return resp.filter(function (r) { return r.form_slug == slug && dataDe(r) <= hj; }).sort(ordem); };
+    var cultos = de("relatorio-culto"), acolhe = de("acolhe");
+    if (!cultos.length && !acolhe.length) return null;
+    var ini = [cultos[0], acolhe[0]].filter(Boolean).map(dataDe).sort()[0];
+    var entre = function (a) { return cultos.filter(function (r) { var d = dataDe(r); return d >= a + "-01-01" && d <= a + hj.slice(4); }); };
+    var antes = entre(ano - 1), compara = antes.length > 0 && entre(ano).length > 0;
+    // Com menos de 3 meses de registros mostra culto a culto; depois passa sozinho para mês a mês (até 12)
+    var meses = [], d = new Date(+ini.slice(0, 4), +ini.slice(5, 7) - 1, 1);
+    for (; A.ymd(d).slice(0, 7) <= mesHj; d.setMonth(d.getMonth() + 1)) meses.push(A.ymd(d).slice(0, 7));
+    var porMes = meses.length >= 3; meses = meses.slice(-12);
+    var dm = function (x) { return x.slice(8, 10) + "/" + x.slice(5, 7); }, nomeMes = function (m) { return cap(A.deYmd(m + "-01").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })); };
+    var doMes = function (l, m) { return l.filter(function (r) { return dataDe(r).slice(0, 7) == m; }); };
+    var gC = porMes ? meses.map(function (m) { return { rot: MES[+m.slice(5) - 1], nome: nomeMes(m), l: doMes(cultos, m) }; })
+      : cultos.slice(-12).map(function (r) { return { rot: dm(dataDe(r)), nome: diaDe(r) + ", " + dm(dataDe(r)), l: [r] }; });
+    var dias = acolhe.map(dataDe).filter(function (x, i, l) { return l.indexOf(x) == i; }).slice(-12);
+    var gA = porMes ? meses.map(function (m) { return { rot: MES[+m.slice(5) - 1], nome: nomeMes(m), l: doMes(acolhe, m) }; })
+      : dias.map(function (x) { return { rot: dm(x), nome: A.longa(x), l: acolhe.filter(function (r) { return dataDe(r) == x; }) }; });
+    var tipos = {}; cultos.forEach(function (r) { var k = diaDe(r); (tipos[k] = tipos[k] || []).push(r); });
+    var anos = {}; cultos.forEach(function (r) { var k = dataDe(r).slice(0, 4); (anos[k] = anos[k] || []).push(r); });
+    return {
+      ini: ini, hoje: hj, porMes: porMes, compara: compara, total: soma(compara ? entre(ano) : cultos), antes: soma(antes),
+      cultos: gC.map(function (g) { return Object.assign({ rot: g.rot, nome: g.nome, ad: g.l.reduce(function (s, r) { return s + (+r.data.adultos || 0); }, 0) }, soma(g.l)); }),
+      acolhe: gA.map(function (g) { return Object.assign({ rot: g.rot, nome: g.nome }, fichas(g.l)); }), ac: fichas(acolhe),
+      tipos: Object.keys(tipos).map(function (k) { return [k, soma(tipos[k])]; }).sort(function (a, b) { return b[1].p - a[1].p; }),
+      anos: Object.keys(anos).sort().reverse().map(function (k) { return [k, soma(anos[k])]; })
     };
-    var por = {}; cultos.forEach(function (r) { var m = dataDe(r).slice(0, 7); (por[m] = por[m] || []).push(r); });
-    var hj = A.hoje(), ano = +hj.slice(0, 4);
-    var entre = function (a) { return soma(cultos.filter(function (r) { var d = dataDe(r); return d >= a + "-01-01" && d <= a + hj.slice(4); })); };
-    return { hoje: hj, atual: entre(ano), anterior: entre(ano - 1), meses: Object.keys(por).sort().map(function (m) { return Object.assign({ m: m }, soma(por[m])); }) };
   }
-  var atalhoCres = function () { return '<button type="button" class="cr-atalho" data-cr-ver><span class="cr-atalho-ic">' + I(IC.sobe) + "</span><span><strong>Como a igreja está crescendo</strong><small>Comparação com o ano passado, gráficos por mês e ano a ano</small></span>" + I(IC.seta, "cr-atalho-seta") + "</button>"; };
+  function fichas(l) {
+    var c = function (f) { return l.filter(f).length; };
+    return { t: l.length, j: c(function (r) { return r.data.entregou == "Sim"; }), v: c(function (r) { return r.data.visitando == "Sim"; }), novo: c(function (r) { return r.status == "novo"; }), feito: c(function (r) { return r.status == "feito"; }) };
+  }
+  var W = 320, H = 120;
+  var eixo = function (l) { return l.map(function (g, i) { return '<text class="cr-x" x="' + xis(i, l.length) + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(g.rot) + "</text>"; }).join(""); };
+  var xis = function (i, n) { return (n < 2 ? W / 2 : 16 + i * (W - 32) / (n - 1)).toFixed(1); };
+  var toques = function (l) { var c = l.length < 2 ? W : (W - 32) / (l.length - 1); return l.map(function (g, i) { return '<rect class="cr-hit" data-i="' + i + '" data-t="' + esc(g.txt) + '" x="' + (xis(i, l.length) - c / 2).toFixed(1) + '" y="0" width="' + c.toFixed(1) + '" height="' + H + '"/>'; }).join(""); };
+  var quadro = function (tit, sub, svg, leg, ultimo) { return '<div class="cr-g"><p class="cr-gt">' + tit + " <small>" + sub + "</small></p>" + svg + '<p class="cr-bsel" aria-live="polite">' + ultimo + "</p>" + (leg || "") + "</div>"; };
+  function linha(tit, sub, l) {
+    var vs = l.filter(function (g) { return g.c; }).map(function (g) { return g.p; }); if (!vs.length) return "";
+    var mn = Math.min.apply(0, vs), mx = Math.max.apply(0, vs), fol = Math.max(8, (mx - mn) * .25); mn = Math.max(0, mn - fol); mx += fol;
+    var pts = []; l.forEach(function (g, i) { if (g.c) pts.push([+xis(i, l.length), 18 + (H - 42) * (1 - (g.p - mn) / (mx - mn)), i, g.p]); });
+    var tr = pts.map(function (p, i) { return (i ? "L" : "M") + p[0] + " " + p[1].toFixed(1); }).join(""), u = pts[pts.length - 1];
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" class="cr-linha" role="img" aria-label="' + esc(tit) + '"><defs><linearGradient id="crA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9C77D" stop-opacity=".45"/><stop offset="1" stop-color="#A9C77D" stop-opacity="0"/></linearGradient></defs>' +
+      (pts.length > 1 ? '<path class="cr-area" d="' + tr + "L" + u[0] + " " + (H - 20) + "L" + pts[0][0] + " " + (H - 20) + 'Z" fill="url(#crA)"/><path class="cr-l" d="' + tr + '" pathLength="1"/>' : "") +
+      pts.map(function (p, i) { return '<circle class="cr-p" style="--i:' + i + '" data-i="' + p[2] + '" cx="' + p[0] + '" cy="' + p[1].toFixed(1) + '" r="2.8"/><text class="cr-pv" x="' + p[0] + '" y="' + (p[1] - 8).toFixed(1) + '" text-anchor="middle">' + N(p[3]) + "</text>"; }).join("") + eixo(l) + toques(l) + "</svg>";
+    return quadro(tit, sub, svg, "", l[u[2]].txt);
+  }
+  // cores: [classe, campo, legenda]
+  function barras(tit, sub, l, cores) {
+    var tot = function (g) { return cores.reduce(function (s, c) { return s + g[c[1]]; }, 0); }, mx = Math.max.apply(0, l.map(tot).concat(0));
+    if (!mx) return "";
+    var bw = Math.min(26, (W - 32) / Math.max(l.length, 2) * .56), k = (H - 40) / mx, u = l.length - 1; while (u > 0 && !tot(l[u])) u--;
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" class="cr-barras" role="img" aria-label="' + esc(tit) + '">' + l.map(function (g, i) {
+      var y = H - 20, x = +xis(i, l.length), o = "";
+      cores.forEach(function (c) { if (!g[c[1]]) return; var h = Math.max(2, g[c[1]] * k); y -= h; o += '<rect class="' + c[0] + '" x="' + (x - bw / 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2"/>'; });
+      return '<g class="cr-b" style="--i:' + i + '" data-i="' + i + '">' + o + (tot(g) ? '<text class="cr-bv" x="' + x + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle">' + N(tot(g)) + "</text>" : "") + "</g>";
+    }).join("") + eixo(l) + toques(l) + "</svg>";
+    return quadro(tit, sub, svg, '<p class="cr-leg">' + cores.map(function (c) { return '<span><i class="' + c[0] + '"></i>' + c[2] + "</span>"; }).join("") + "</p>", l[u].txt);
+  }
+  function crescimento(cr) {
+    var bloco = function (n, t, ant, cls) {
+      var v = ""; if (cr.compara && ant) { var d = Math.round((n - ant) / ant * 100); v = d ? '<em class="' + (d > 0 ? "sobe" : "desce") + '">' + (d > 0 ? "▲ " : "▼ ") + Math.abs(d) + "%</em>" : "<em>= igual</em>"; }
+      return '<div class="cr-t' + (cls || "") + '"><b>' + N(n) + "</b><small>" + t + "</small>" + v + "</div>";
+    };
+    var T = cr.total, P = cr.antes, i = cr.ini, h = cr.hoje, un = cr.porMes ? "por mês" : "culto a culto";
+    var data = function (x) { return +x.slice(8, 10) + " de " + MES[+x.slice(5, 7) - 1] + " de " + x.slice(0, 4); };
+    var s = '<section class="cr cr-full"><p class="cr-sub">' + (cr.compara ? h.slice(0, 4) + " até hoje · comparado ao mesmo período de " + (h.slice(0, 4) - 1) : "Desde o primeiro registro, em " + data(i) + ", até hoje") + "</p>";
+    if (T.c) {
+      s += '<h3 class="cr-h">Cultos</h3><div class="cr-ts tres">' + bloco(T.c, T.c == 1 ? "culto" : "cultos", P.c) + bloco(T.p, "pessoas por culto", P.p) + bloco(T.v, "visitantes", P.v) + bloco(T.n, "novos nascimentos", P.n, " dest") + bloco(T.e, "batismos no Espírito", P.e) + bloco(T.k, "orações por cura", P.k) + "</div>";
+      cr.cultos.forEach(function (g) {
+        g.txt = "<b>" + esc(g.nome) + ":</b> " + (g.c ? (cr.porMes ? plural(g.c, "culto", "cultos") + " · média de <b>" + N(g.p) + "</b> pessoas" : "<b>" + N(g.p) + "</b> pessoas (" + N(g.ad) + " adultos e " + N(g.p - g.ad) + " crianças)") + " · " + plural(g.v, "visitante", "visitantes") : "nenhum culto registrado");
+      });
+      s += linha(cr.porMes ? "Pessoas por culto" : "Presença em cada culto", un + " · toque nos pontos", cr.cultos);
+      if (cr.tipos.length > 1) {
+        var mt = Math.max.apply(0, cr.tipos.map(function (x) { return x[1].p; })) || 1;
+        s += '<div class="cr-g"><p class="cr-gt">Média por tipo de culto</p><div class="cr-anos">' + cr.tipos.map(function (x) { return '<div class="cr-tp"><span>' + esc(x[0]) + " <small>" + N(x[1].c) + (x[1].c == 1 ? " culto" : " cultos") + '</small></span><span class="cr-ab"><i style="--w:' + Math.round(x[1].p / mt * 100) + '%"></i><b>' + N(x[1].p) + " <small>pessoas</small></b></span></div>"; }).join("") + "</div></div>";
+      }
+      s += barras("Colheita", un + " · toque nas barras", cr.cultos.map(function (g) { return Object.assign({}, g, { txt: "<b>" + esc(g.nome) + ":</b> " + [plural(g.n, "novo nascimento", "novos nascimentos"), plural(g.e, "batismo no Espírito", "batismos no Espírito"), plural(g.k, "oração por cura", "orações por cura")].join(" · ") }); }), [["cr-n", "n", "Novo nascimento"], ["cr-e", "e", "Batismo no Espírito"], ["cr-k", "k", "Oração por cura"]]);
+    }
+    if (cr.ac.t) {
+      var a = cr.ac;
+      s += '<h3 class="cr-h">Acolhe</h3><p class="cr-sub">Todas as fichas recebidas até hoje</p><div class="cr-ts tres">' + [[a.t, a.t == 1 ? "ficha de visitante" : "fichas de visitantes"], [a.j, "se entregaram a Jesus", 1], [a.v, "apenas visitando"], [a.feito, a.feito == 1 ? "contatada" : "contatadas"], [a.novo, "aguardando contato"]].map(function (x) { return '<div class="cr-t' + (x[2] ? " dest" : "") + '"><b>' + N(x[0]) + "</b><small>" + x[1] + "</small></div>"; }).join("") + "</div>" +
+        barras("Visitantes recebidos", (cr.porMes ? "por mês" : "por dia") + " · toque nas barras", cr.acolhe.map(function (g) { return Object.assign({}, g, { o: g.t - g.j, txt: "<b>" + esc(g.nome) + ":</b> " + plural(g.t, "ficha", "fichas") + " · " + plural(g.j, "decisão por Jesus", "decisões por Jesus") + " · " + plural(g.feito, "contatada", "contatadas") }); }), [["cr-n", "j", "Decisão por Jesus"], ["cr-k", "o", "Outros visitantes"]]);
+    }
+    if (cr.anos.length > 1) {
+      var mx = Math.max.apply(0, cr.anos.map(function (x) { return x[1].p; })) || 1;
+      s += '<div class="cr-g"><p class="cr-gt">Ano a ano</p><div class="cr-anos">' + cr.anos.map(function (x) { var y = x[1]; return '<div class="cr-ano"><span class="cr-an">' + x[0] + '</span><span class="cr-ab"><i style="--w:' + Math.round(y.p / mx * 100) + '%"></i><b>' + N(y.p) + ' <small>por culto</small></b></span><small class="cr-ai">' + N(y.c) + " cultos · " + N(y.n) + " novos nascimentos · " + N(y.v) + " visitantes</small></div>"; }).join("") + "</div></div>";
+    }
+    return s + '<p class="cr-av">' + I('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>') + "<span>Atualiza sozinho com cada relatório de culto e cada ficha do Acolhe." + (cr.porMes ? "" : " Quando houver 3 meses de registros, os gráficos passam a ser por mês.") + "</span></p></section>";
+  }
+  function verCrescimento(cr) {
+    if (!cr || document.querySelector(".cres-ler")) return;
+    var d = document.createElement("div"); d.className = "dr cres-ler"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Como a igreja está crescendo");
+    d.innerHTML = '<div class="dh"><div><small class="mu">Verbo da Vida Santa Maria</small><h2>Como a igreja está crescendo</h2></div><button class="x" type="button" aria-label="Fechar">✕</button></div>' + crescimento(cr);
+    var fechar = function () { removeEventListener("popstate", fechar); d.remove(); };
+    d.querySelector(".x").onclick = function () { history.back(); };
+    d.addEventListener("click", function (ev) {
+      var t = ev.target.closest(".cr-hit"); if (!t) return;
+      var svg = t.ownerSVGElement; svg.classList.add("sel");
+      svg.querySelectorAll(".cr-p,.cr-b").forEach(function (g) { g.classList.toggle("on", g.dataset.i == t.dataset.i); });
+      svg.parentNode.querySelector(".cr-bsel").innerHTML = t.dataset.t;
+    });
+    document.body.appendChild(d); d.scrollTop = 0;
+    history.pushState(Object.assign({}, history.state, { cres: 1 }), "", location.hash);
+    addEventListener("popstate", fechar);
+  }
+  var atalhoCres = function () { return '<button type="button" class="cr-atalho" data-cr-ver><span class="cr-atalho-ic">' + I(IC.sobe) + "</span><span><strong>Como a igreja está crescendo</strong><small>Cultos e Acolhe desde o primeiro registro até hoje</small></span>" + I(IC.seta, "cr-atalho-seta") + "</button>"; };
 
   // ---------- Início ----------
   var saudacao = function () { var h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; };
@@ -170,7 +208,9 @@
       var tem = function (s) { return forms.some(function (x) { return x.slug == s; }); };
       var lim = new Date(); lim.setDate(lim.getDate() - 30); var lim30 = A.ymd(lim);
       var de = function (s) { return resp.filter(function (r) { return r.form_slug == s; }); };
-      var cultos = de("relatorio-culto").sort(function (a, b) { return dataDe(a) < dataDe(b) ? 1 : -1; }), ult = cultos[0], ant = cultos[1];
+      var cultos = de("relatorio-culto").sort(ordem).reverse(), ult = cultos[0];
+      // compara com o culto anterior do mesmo tipo (Escola Dominical com Escola Dominical)
+      var ant = ult && cultos.slice(1).find(function (r) { return r.data.dia == ult.data.dia; });
       var c30 = cultos.filter(function (r) { return dataDe(r) >= lim30; }), soma = function (k) { return c30.reduce(function (s, r) { return s + (+r.data[k] || 0); }, 0); };
       var media = c30.length ? Math.round(c30.reduce(function (s, r) { return s + pres(r); }, 0) / c30.length) : 0;
       var ac = de("acolhe").sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }), ac30 = ac.filter(function (r) { return dataDe(r) >= lim30; });
@@ -243,28 +283,6 @@
     document.body.appendChild(d); d.scrollTop = 0;
     history.pushState(Object.assign({}, history.state, { mana: 1 }), "", location.hash);
     addEventListener("popstate", volta);
-  }
-  function verCrescimento(cr) {
-    if (!cr || document.querySelector(".cres-ler")) return;
-    var d = document.createElement("div"); d.className = "dr cres-ler"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Crescimento da igreja");
-    d.innerHTML = '<div class="dh"><div><small class="mu">Verbo da Vida Santa Maria</small><h2>Como a igreja está crescendo</h2></div><button class="x" type="button" aria-label="Fechar">✕</button></div>' + crescimento(cr, true);
-    var fechar = function () { removeEventListener("popstate", fechar); d.remove(); };
-    d.querySelector(".x").onclick = function () { history.back(); };
-    d.addEventListener("click", function (ev) {
-      var t = ev.target.closest(".cr-hit"); if (!t) return;
-      var svg = t.ownerSVGElement;
-      if (t.dataset.crl != null) {
-        var vl = svg.querySelector(".cr-vl"); vl.setAttribute("x", t.dataset.x); vl.setAttribute("y", t.dataset.y); vl.textContent = t.dataset.v;
-        svg.querySelectorAll(".cr-p").forEach(function (c) { c.classList.toggle("on", c.dataset.m == t.dataset.crl); });
-      } else {
-        svg.classList.add("sel");
-        svg.querySelectorAll(".cr-b").forEach(function (g, i) { g.classList.toggle("on", i == t.dataset.crb); });
-        svg.parentNode.querySelector(".cr-bsel").innerHTML = t.dataset.t;
-      }
-    });
-    document.body.appendChild(d); d.scrollTop = 0;
-    history.pushState(Object.assign({}, history.state, { cres: 1 }), "", location.hash);
-    addEventListener("popstate", fechar);
   }
   // ---------- Perfil ----------
   var urlFoto = function (p) { return self.CFG.url + "/storage/v1/object/public/avatares/" + String(p).split("/").map(encodeURIComponent).join("/"); };
@@ -413,5 +431,77 @@
     ls.innerHTML = r.data.length ? r.data.map(function (n) { return '<button type="button" class="nt-it' + (n.lida ? "" : " nova") + '" data-nt="' + esc(n.id) + '" data-ir="' + (n.ir == "caixa" ? "caixa" : "inicio") + '"><i class="nt-pt"></i><span class="nt-tx"><strong>' + esc(n.titulo) + "</strong>" + (n.corpo ? "<span>" + esc(n.corpo) + "</span>" : "") + "<small>" + quando(n.created_at) + "</small></span></button>"; }).join("") : '<p class="mu nt-vz">Nenhuma notificação por enquanto.</p>';
   }
 
-  self.Estacao = { inicio: abrirInicio, perfil: abrirPerfil, av: av, sino: abrirSino, contaSino: contaSino, sinoMudou: sinoMudou, atalhoCres: atalhoCres, crescimento: function (resp) { verCrescimento(calcula(resp)); }, _calcula: calcula, _limpa: limpa };
+  // Menu: a marcação desliza até a aba tocada e a página acompanha
+  function menuDeslizante() {
+    var nav = document.querySelector(".top nav");
+    if (!nav) return;
+    var ind = document.createElement("span");
+    ind.className = "nav-ind";
+    ind.setAttribute("aria-hidden", "true");
+    nav.insertBefore(ind, nav.firstChild);
+    var primeira = true, atual = null, voltou = 0;
+    var IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    addEventListener("popstate", function () { voltou = Date.now(); });
+    // A página desliza para o lado da aba tocada. No gesto de voltar do iPhone o próprio aparelho já anima.
+    function deslizar(on) {
+      var antes = atual; atual = on;
+      if (!antes || !on || antes === on || (IOS && Date.now() - voltou < 500) || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+      var main = document.getElementById("main"), lado = antes.compareDocumentPosition(on) & 4 ? 1 : -1;
+      main.getAnimations().forEach(function (a) { a.cancel(); });
+      main.animate([{ opacity: 0, transform: "translateX(" + lado * 48 + "px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22,.8,.24,1)" });
+    }
+
+    function mover() {
+      var on = nav.querySelector("button.on");
+      if (!on || !on.offsetWidth) { ind.style.opacity = "0"; return; }
+      if (primeira) ind.style.transition = "none";
+      ind.style.opacity = "1";
+      ind.style.width = on.offsetWidth + "px";
+      ind.style.height = on.offsetHeight + "px";
+      ind.style.transform = "translate(" + on.offsetLeft + "px," + on.offsetTop + "px)";
+      if (primeira) { ind.offsetWidth; ind.style.transition = ""; primeira = false; }
+    }
+
+    new MutationObserver(function (lista) {
+      for (var i = 0; i < lista.length; i++) {
+        var b = lista[i].target;
+        if (b.tagName === "BUTTON" && b.classList.contains("on") && lista[i].oldValue && lista[i].oldValue.indexOf("on") < 0) {
+          b.classList.remove("pulo"); b.offsetWidth; b.classList.add("pulo");
+        }
+      }
+      mover(); deslizar(nav.querySelector("button.on"));
+    }).observe(nav, { attributes: true, attributeFilter: ["class"], attributeOldValue: true, subtree: true });
+
+    window.addEventListener("resize", mover);
+    var shell = document.getElementById("shell");
+    if (shell) new MutationObserver(function () { requestAnimationFrame(mover); }).observe(shell, { attributes: true, attributeFilter: ["hidden"] });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(mover);
+    requestAnimationFrame(mover);
+  }
+  // Só no Início e na Caixa de entrada (no celular): a barra desce ao rolar a página e volta assim que rola de volta
+  function esconderAoRolar() {
+    var top = document.querySelector("#shell>.top"), main = document.getElementById("main");
+    if (!top || !main) return;
+    var tela = function () { return main.querySelector(":scope>.in-wrap") ? "inicio" : top.querySelector('nav button.on[data-t="caixa"]') ? "caixa" : ""; };
+    var ultimo = 0, era = tela(), trocou = 0;
+    var ocultar = function (sim) { top.classList.toggle("nav-oculta", sim); };
+    main.addEventListener("scroll", function () {
+      // Limita ao conteúdo: o "elástico" do iPhone no topo e no fim não conta como rolagem
+      var y = Math.max(0, Math.min(main.scrollTop, main.scrollHeight - main.clientHeight));
+      if (y > 8 && Math.abs(y - ultimo) < 5) return;
+      // Ao trocar de tela a posição é restaurada pelo app, não pelo dedo: não esconde
+      ocultar(y > 8 && y > ultimo && tela() && Date.now() - trocou > 400);
+      ultimo = y;
+    }, { passive: true });
+    new MutationObserver(function () {
+      var agora = tela();
+      if (agora === era) return;
+      era = agora; trocou = Date.now(); ultimo = main.scrollTop; ocultar(false);
+    }).observe(main, { childList: true });
+    top.querySelector("nav").addEventListener("focusin", function () { ocultar(false); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", menu); else menu();
+  function menu() { menuDeslizante(); esconderAoRolar(); }
+
+  self.Estacao = { inicio: abrirInicio, perfil: abrirPerfil, av: av, sino: abrirSino, contaSino: contaSino, sinoMudou: sinoMudou, atalhoCres: atalhoCres, crescimento: function (resp) { verCrescimento(calcula(resp)); }, _calcula: calcula };
 })();
