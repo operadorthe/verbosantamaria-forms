@@ -426,3 +426,33 @@ body.in::before{content:"";position:fixed;inset:-24px;z-index:-1;pointer-events:
 .top nav .on svg{color:var(--laranja)}
 .main{padding-top:10px}
 }
+/* ===== Tela "Adicione o app" e convite para ativar as notificações ===== */
+.inst{position:fixed;inset:0;z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;color:var(--creme,#FFFAD5);background:radial-gradient(120% 45% at 100% 0%,rgba(77,113,49,.55),transparent 60%),radial-gradient(90% 40% at 0% 8%,rgba(36,64,38,.7),transparent 70%),#142418;animation:fx-fade .2s both}
+.inst.saindo{opacity:0;transition:opacity .25s}
+.inst-c{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 48px) 24px calc(env(safe-area-inset-bottom,0px) + 28px);display:flex;flex-direction:column;min-height:100%;box-sizing:border-box}
+.inst-ic{width:76px;height:76px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,250,213,.12)}
+.inst h1{font-family:Fraunces,Georgia,serif;font-size:30px;line-height:1.15;margin:24px 0 10px}
+.inst-tx{margin:0 0 22px;font-size:15.5px;line-height:1.55;color:rgba(255,250,213,.82)}
+.inst-bt{width:100%;margin:0 0 20px}
+.inst-ps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.inst-ps li{display:flex;gap:14px;align-items:flex-start}
+.inst-ps li>span{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:rgba(255,250,213,.08);border:1px solid rgba(255,250,213,.16)}
+.inst-ps li:first-child>span{background:#F28C4B;border-color:transparent;color:#fff}
+.inst-ps p{margin:5px 0 0;font-size:15px;line-height:1.5}
+.inst-ps b{color:#FFFAD5}
+.inst-ps svg{width:19px;height:19px;vertical-align:-4px;color:#A9C77D}
+.inst-cp{width:100%;margin:26px 0 0}
+.inst-nav{margin:auto auto 0;padding:26px 12px 6px;background:none;border:0;font:inherit;font-size:15px;font-weight:600;color:#A9C77D;cursor:pointer}
+.inst-rod{text-align:center;font-size:11.5px;color:rgba(255,250,213,.6);margin:10px 0 0}
+.np-fundo{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(5,9,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:npAp .25s}
+.np-card{width:min(380px,100%);text-align:center;padding:26px 22px 18px;border-radius:24px;border:1px solid var(--linha);background:linear-gradient(160deg,#294a30,#16291b);box-shadow:0 24px 60px rgba(0,0,0,.5);animation:npSobe .35s cubic-bezier(.3,1.3,.5,1)}
+.np-sino{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#F28C4B,var(--laranja));box-shadow:0 10px 26px rgba(242,140,75,.4);animation:npBalanca 1.6s .4s ease-in-out 2}.np-sino svg{width:30px;height:30px}
+.np-card h2{margin:0 0 8px;font:700 1.45rem Fraunces,Georgia,serif;color:var(--petala)}.np-card p{margin:0 0 12px;color:var(--mudo);font-size:14.5px;line-height:1.45}
+.np-l{list-style:none;margin:0 0 18px;padding:0;text-align:left;display:grid;gap:6px}.np-l li{padding:9px 12px;border-radius:12px;background:rgba(255,250,213,.06);border:1px solid var(--linha);font-size:14px;color:var(--creme)}
+.np-card .btn{width:100%}.np-card .lk{margin-top:4px;font-size:14px;opacity:.75}.np-dica{display:block;margin-top:6px;font-size:12px;color:var(--mudo)}
+@keyframes npAp{from{opacity:0}}@keyframes npSobe{from{opacity:0;transform:translateY(24px) scale(.96)}}@keyframes npBalanca{0%,100%{transform:none}20%{transform:rotate(-12deg)}40%{transform:rotate(11deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(5deg)}}
+.inst{background:linear-gradient(180deg,rgba(20,36,24,.35),rgba(20,36,24,.88) 38%,#142418 62%),#142418 url(hero.jpg) 30% 0/auto 62vh no-repeat}
+.inst-ps li:first-child>span,.np-sino{color:var(--mata)}
+.np-passo{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(242,140,75,.55);text-align:left;font-size:13.5px;line-height:1.4;color:var(--creme)}
+.np-passo b{color:var(--laranja)}
+@media(max-height:640px){.np-l li:nth-child(n+3){display:none}}
