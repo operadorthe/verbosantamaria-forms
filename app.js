@@ -226,6 +226,19 @@
 
   // ---------- Início ----------
   var saudacao = function () { var h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; };
+  // ---------- Urna: usada no Início (resumo) e no Perfil (painel) ----------
+  var URNAS = { lideres: "Liderados → Líderes", voluntarios: "Líderes → Voluntários" }, memoUrna = { qual: "lideres" };
+  async function buscaUrna(sb, excluir) {
+    var r = await sb.functions.invoke("quick-api", { body: { urna: true, excluir: excluir } }), tx = "";
+    if (r.error) { try { tx = (await r.error.context.json()).erro; } catch (e) {} throw new Error(tx && tx != "proibido" ? tx : "Não foi possível carregar a votação. Confira a internet e tente de novo."); }
+    memoUrna.d = r.data; memoUrna.t = Date.now();
+  }
+  function resumoUrna(erro) {
+    return '<div class="in-tit"><h3>' + I(IC.urna, "in-raio") + 'Votação</h3><button type="button" class="in-link" data-in-urna="' + memoUrna.qual + '">Ver painel' + I(IC.dir) + '</button></div><div class="ur-in">' + Object.keys(URNAS).map(function (k, i) {
+      var d = memoUrna.d && memoUrna.d[k], p = d && d.rank[0] && d.rank[0].votos ? d.rank[0] : null, tot = d && (d.eleitores || []).length;
+      return '<button type="button" class="in-dest ' + (i ? "ver" : "lar") + '" data-in-urna="' + k + '"><span class="in-dest-cab"><span>' + (i ? "Voluntários" : "Líderes") + "</span>" + I(IC.seta, "in-chev") + "</span><b>" + (d ? N(d.participantes) + (tot ? " de " + N(tot) : "") : "–") + "</b><small>" + (d ? (d.participantes == 1 ? "já votou" : "já votaram") : erro ? "Não carregou agora" : "Carregando…") + '</small><small class="ur-1">' + (p ? "1º " + esc(p.nome) + " · " + N(p.votos) + (p.votos == 1 ? " voto" : " votos") : d ? "Ainda sem votos" : "&nbsp;") + "</small></button>";
+    }).join("") + "</div>";
+  }
   async function abrirInicio(ctx) {
     var main = ctx.main, sb = ctx.sb;
     // O último Maná fica guardado no aparelho: nas próximas aberturas ele já aparece junto com o resto
@@ -254,6 +267,7 @@
       if (tem("acolhe")) dd.push(cartao("lar", IC.pessoas, "Acolhe", aguardando, aguardando == 1 ? "Visitante aguardando contato" : "Visitantes aguardando contato", "contatos", ac.length ? 100 - aguardando / ac.length * 100 : 100));
       if (tem("relatorio-culto")) dd.push(cartao("ver", IC.grafico, "Cultos", ult ? pres(ult) : 0, ult ? "Presentes no último culto" : "Nenhum relatório ainda", "painel", media && ult ? pres(ult) / (media * 1.25) * 100 : 0));
       if (dd.length) h += '<div class="in-dests' + (dd.length == 1 ? " um" : "") + '">' + dd.join("") + "</div>";
+      if (eu.urna) h += '<div id="ur-ini">' + resumoUrna() + "</div>";
 
       if (tem("relatorio-culto")) {
         var V = function (t, k, comp) { var d = comp && ant ? (+ult.data[k] || 0) - (+ant.data[k] || 0) : 0; return '<span class="in-v"><b>' + N(ult.data[k]) + (d ? '<em class="' + (d > 0 ? "sobe" : "desce") + '">' + (d > 0 ? "+" : "") + N(d) + "</em>" : "") + "</b><small>" + t + "</small></span>"; };
@@ -277,12 +291,15 @@
       main.innerHTML = '<div class="in-wrap">' + h + "</div>";
     };
     desenha();
+    // Volta ao Início dentro de 1 minuto usa a última apuração
+    if (ctx.eu().urna && !(Date.now() - memoUrna.t < 6e4)) buscaUrna(sb).then(function () {}, function () { return 1; }).then(function (erro) { var l = document.getElementById("ur-ini"); if (l) l.innerHTML = resumoUrna(erro); });
     main.onclick = function (ev) {
       if (!main.querySelector(".in-wrap")) return;
       var t = ev.target, x;
       if ((x = t.closest("[data-mn-dia]"))) return marcarMana(sb, x.dataset.mnDia).then(guardaMana);
       if (t.closest("[data-in-mana]")) return lerMana(memo.mana, sb);
       if (t.closest("[data-cr-ver]")) return verCrescimento(calcula(ctx.resp()));
+      if ((x = t.closest("[data-in-urna]"))) { memoUrna.qual = x.dataset.inUrna; ctx.ir("perfil"); return main.querySelector("[data-pf=urna]").click(); }
       if ((x = t.closest("[data-in-resp]"))) return ctx.abrirResposta(+x.dataset.inResp);
       if ((x = t.closest("[data-in-ir]"))) ctx.ir(x.dataset.inIr);
     };
@@ -345,7 +362,7 @@
       main.scrollTop = 0;
     }
     var $q = function (x) { return main.querySelector(x); };
-    var aviso = function (t, ruim) { var m = $q("#pf-msg"); if (!m) return; m.textContent = t; m.className = "msg" + (ruim ? "" : " ok"); m.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+    var aviso = function (t, ruim, parado) { var m = $q("#pf-msg"); if (!m) return; m.textContent = t; m.className = "msg" + (ruim ? "" : " ok"); if (!parado) m.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
 
     function editar() {
       tela("editar", "Editar perfil",
@@ -459,49 +476,80 @@
       el.className = "surge";
       el.innerHTML = '<section class="card pf-cab">' + av({ nome: c.nome }, "grande") + '<div class="pf-id"><strong>' + esc(c.nome) + '</strong><small>Administrador do app</small></div></section><section class="card pf-sec"><p class="mu" style="margin-bottom:14px">Dúvida, problema no app ou acesso a um formulário? Chame por aqui.</p><a class="btn wa" style="width:100%;gap:8px;margin-bottom:16px" href="' + wa + '" target="_blank" rel="noopener"><span style="width:20px;height:20px;display:grid" aria-hidden="true">' + I(IC.balao) + '</span>Chamar no WhatsApp</a><div class="pf-ver"><span>Telefone</span><b><a href="' + wa + '" target="_blank" rel="noopener">' + esc(n.replace(/^(\d\d)(\d{4,5})(\d{4})$/, "($1) $2-$3")) + "</a></b></div></section>";
     }
-    // Os votos ficam no Firebase da urna; a função do Supabase confere o acesso e entrega só o que a pessoa pode ver
+    // Os votos ficam no Firebase da urna; a função do Supabase confere o acesso e entrega
     async function urna() {
-      var SITE = "https://operadorthe.github.io/UrnaSantaMaria/", dados = null, qual = "lideres", busca = "";
-      var URNAS = { lideres: ["Liderados → Líderes", "liderados.html", "líder"], voluntarios: ["Líderes → Voluntários", "", "voluntário"] };
-      tela("urna", "Painel da urna", '<div class="pf-mods" id="ur-q">' + Object.keys(URNAS).map(function (k) { return '<button type="button" class="pf-mod' + (k == qual ? " on" : "") + '" data-ur="' + k + '" aria-pressed="' + (k == qual) + '">' + URNAS[k][0] + "</button>"; }).join("") + '</div><div id="ur-c"></div>');
+      var SITE = "https://operadorthe.github.io/UrnaSantaMaria/", dados = memoUrna.d, qual = memoUrna.qual, aba = "apuracao", busca = "", todos = false, esp = {};
+      try { esp = JSON.parse(localStorage.getItem("est_urna_esp") || "{}"); } catch (e) {}
+      var LINK = { lideres: "liderados.html", voluntarios: "" };
+      var chips = function (id, lista, at) { return '<div class="pf-mods" id="' + id + '">' + lista.map(function (x) { return '<button type="button" class="pf-mod' + (x[0] == at ? " on" : "") + '" data-ur="' + x[0] + '" aria-pressed="' + (x[0] == at) + '">' + x[1] + "</button>"; }).join("") + "</div>"; };
+      tela("urna", "Painel da urna", chips("ur-q", Object.entries(URNAS), qual) + chips("ur-abas", [["apuracao", "Apuração"], ["part", "Participação"], ["reg", "Registros"], ["conf", "Conferência"]], aba) + '<div id="ur-c"></div>');
       var el = $q("#ur-c"), nv = function (s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
       var pct = function (a, b) { return (b ? a / b * 100 : 0).toFixed(1).replace(".", ",") + "%"; };
-      var kpi = function (n, t) { return '<div class="kpi"><span class="num">' + N(n) + "</span><small>" + t + "</small></div>"; };
-      var barra = function (nome, sub, v, max, tot) { return '<div class="cr-tp"><span>' + nome + (sub ? " <small>· " + esc(sub) + "</small>" : "") + '</span><div class="cr-ab" style="--w:' + Math.max(3, v / max * 100) + '%"><i></i><b>' + N(v) + (tot ? " <small>· " + pct(v, tot) + "</small>" : "") + "</b></div></div>"; };
-      var regs = function () {
-        var q = nv(busca), r = dados[qual].registros.filter(function (s) { return nv(s.quem + " " + s.dep + " " + s.votos.join(" ")).includes(q); });
-        return r.length ? r.map(function (s) { return '<div class="ur-r"><strong>' + esc(s.quem) + "</strong><small>" + esc([s.dep, s.quando && new Date(s.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })].filter(Boolean).join(" · ")) + "</small><ol>" + s.votos.map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</ol>" + s.avisos.map(function (x) { return '<span class="bd">' + esc(x) + "</span>"; }).join(" ") + "</div>"; }).join("") : '<p class="mu">Nenhum registro.</p>';
+      var kpi = function (n, t) { return '<div class="kpi"><span class="num">' + n + "</span><small>" + t + "</small></div>"; };
+      var card = function (t, corpo) { return '<section class="card pf-sec"><h2 class="ur-t">' + t + "</h2>" + corpo + "</section>"; };
+      var barra = function (nome, sub, v, max, tot) { return '<div class="cr-tp"><span>' + nome + (sub ? " <small>· " + esc(sub) + "</small>" : "") + '</span><div class="cr-ab" style="--w:' + (v ? Math.max(3, v / max * 100) : 0) + '%"><i></i><b>' + N(v) + (tot ? " <small>· " + pct(v, tot) + "</small>" : "") + "</b></div></div>"; };
+      var quando = function (s) { return s.quando ? new Date(s.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""; };
+      var esperado = function (d) { return +esp[qual] || (d.eleitores || []).length; };
+      var regs = function (lista) {
+        var q = nv(busca), r = lista.filter(function (s) { return nv(s.quem + " " + s.dep + " " + s.votos.join(" ")).includes(q); });
+        return r.length ? r.map(function (s) { return '<div class="ur-r"><strong>' + esc(s.quem) + "</strong><small>" + esc([s.dep, quando(s)].filter(Boolean).join(" · ")) + "</small><ol>" + s.votos.map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</ol>" + s.avisos.map(function (x) { return '<span class="bd">' + esc(x) + "</span>"; }).join(" ") + '<button type="button" class="btn sec sm ur-x" data-ur-x="' + esc(s.id) + '">Excluir voto</button></div>'; }).join("") : '<p class="mu">Nenhum registro.</p>';
+      };
+      var ABA = {
+        apuracao: function (d) {
+          var tot = d.validos + d.brancos + d.nulos, max = d.rank.length && d.rank[0].votos, lista = todos ? d.rank : d.rank.slice(0, 10), e = esperado(d);
+          return '<div class="kpis">' + kpi(N(d.participantes), d.participantes == 1 ? "participante" : "participantes") + kpi(N(d.validos), "votos válidos") + kpi(N(d.brancos), "em branco") + kpi(N(d.nulos), "nulos") + (e ? kpi(pct(d.participantes, e), "participação (" + N(d.participantes) + " de " + N(e) + ")") : "") + "</div>" +
+            card("Mais votados", '<p class="mu">Porcentagem sobre os votos válidos.</p><div class="ur-l">' + lista.map(function (c, i) { return barra("<b>" + (i + 1) + "º</b> " + esc(c.n + " " + c.nome), c.dep, c.votos, max, d.validos); }).join("") + "</div>" + (d.rank.length > 10 ? '<button type="button" class="btn sec sm" id="ur-mais" style="margin-top:14px">' + (todos ? "Mostrar só os 10 primeiros" : "Ver todos os " + N(d.rank.length)) + "</button>" : "")) +
+            card("Composição dos votos", '<div class="ur-l">' + [["Válidos", d.validos], ["Em branco", d.brancos], ["Nulos", d.nulos]].map(function (x) { return barra(x[0], "", x[1], tot, tot); }).join("") + "</div>");
+        },
+        part: function (d) {
+          var h = card("Total esperado", '<label class="mu" for="ur-e">Quantas pessoas devem votar? O app calcula a porcentagem na Apuração.</label><input id="ur-e" type="number" inputmode="numeric" min="0" value="' + (esperado(d) || "") + '">');
+          if (d.eleitores && d.eleitores.length) { var ok = d.eleitores.filter(function (x) { return x.votou; }).length; h += card("Líderes que já votaram", '<p class="mu">' + ok + " de " + d.eleitores.length + " (" + pct(ok, d.eleitores.length) + ')</p><div class="pf-chips" style="margin-top:12px">' + d.eleitores.map(function (x) { return '<span class="pf-chip' + (x.votou ? "" : " ur-falta") + '">' + (x.votou ? "✓ " : "⏳ ") + esc(x.nome) + "</span>"; }).join("") + "</div>"); }
+          if (d.deps.length) h += card("Participantes por departamento", '<div class="ur-l">' + d.deps.map(function (x) { return barra(esc(x[0]), "", x[1], d.deps[0][1]); }).join("") + "</div>");
+          return h;
+        },
+        reg: function (d) { return card("Registros (" + N(d.registros.length) + ")", '<p class="mu">Informação confidencial: mostra quem votou em quem. Quem tiver o voto excluído pode votar de novo.</p><button type="button" class="btn sec sm" id="ur-csv" style="margin-top:12px">Baixar planilha</button><input id="ur-b" type="search" placeholder="Buscar nome, departamento ou voto" aria-label="Buscar nos registros" value="' + esc(busca) + '"><div id="ur-r">' + regs(d.registros) + "</div>"); },
+        conf: function (d) { var w = d.registros.filter(function (s) { return s.avisos.length; }); return card("Conferência (" + N(w.length) + ")", '<p class="mu" style="margin-bottom:12px">Mesmo candidato em dois votos, votos incompletos ou voto em si mesmo. Nada é anulado sozinho.</p>' + (w.length ? regs(w) : '<p class="mu">Nada a conferir.</p>')); }
       };
       var pinta = function () {
-        var u = URNAS[qual], link = SITE + u[1], h = "";
-        if (dados) {
-          var d = dados[qual], tot = d.validos + d.brancos + d.nulos, max = d.rank.length && d.rank[0].votos;
-          h = '<div class="kpis">' + kpi(d.participantes, d.participantes == 1 ? "participante" : "participantes") + kpi(d.validos, "votos válidos") + kpi(d.brancos, "em branco") + kpi(d.nulos, "nulos") + "</div>" +
-            '<section class="card pf-sec"><h2 class="ur-t">Mais votados</h2>' + (d.rank.length ? '<p class="mu">Porcentagem sobre os votos válidos.</p><div class="ur-l">' + d.rank.map(function (c, i) { return barra("<b>" + (i + 1) + "º</b> " + esc(c.nome), c.dep, c.votos, max, d.validos); }).join("") + "</div>" : '<p class="mu">Ainda sem votos.</p>') + "</section>" +
-            (d.esperados ? '<section class="card pf-sec"><h2 class="ur-t">Participação dos líderes</h2><p class="mu">' + (d.esperados - d.faltam) + " de " + d.esperados + " da lista já votaram.</p>" + (d.faltando && d.faltando.length ? '<p class="q" style="margin-top:12px">Ainda não votaram</p><div class="pf-chips">' + d.faltando.map(function (n) { return '<span class="pf-chip">' + esc(n) + "</span>"; }).join("") + "</div>" : "") + "</section>" : "") +
-            (d.deps.length ? '<section class="card pf-sec"><h2 class="ur-t">Participantes por departamento</h2><div class="ur-l">' + d.deps.map(function (x) { return barra(esc(x[0]), "", x[1], d.deps[0][1]); }).join("") + "</div></section>" : "") +
-            (d.registros ? '<section class="card pf-sec"><h2 class="ur-t">Quem votou em quem</h2><p class="mu">Só administradores veem esta parte.</p><input id="ur-b" type="search" placeholder="Buscar nome, departamento ou voto" aria-label="Buscar nos registros" value="' + esc(busca) + '"><div id="ur-r">' + regs() + "</div></section>" : "");
-        }
-        el.innerHTML = (h || '<div class="kpis" aria-hidden="true">' + [1, 2, 3, 4].map(function () { return SK("100%", 84, ";border-radius:16px"); }).join("") + '</div><section class="card pf-sec sk-c" aria-hidden="true">' + SK("50%", 20) + SK("100%", 24) + SK("100%", 24) + SK("100%", 24) + "</section>") +
-          '<section class="card pf-sec"><h2 class="ur-t">Urna para votar</h2><p class="mu">Envie este link para quem vai votar. Não precisa de login.</p><div class="ur-a"><button type="button" class="btn sm" data-ur-link="' + link + '">Enviar link</button><a class="btn sec sm" href="' + link + '" target="_blank" rel="noopener">Abrir urna</a></div>' + (admin ? '<p class="mu" style="margin-top:14px">Para excluir um voto ou baixar a planilha, use o <a href="' + SITE + 'painel.html" target="_blank" rel="noopener">painel completo</a>, com o login da urna.</p>' : "") + '</section><button type="button" class="btn sec" id="ur-at" style="width:100%;margin-top:14px">Atualizar apuração</button>';
+        el.innerHTML = (dados ? ABA[aba](dados[qual]) : '<div class="kpis" aria-hidden="true">' + [1, 2, 3, 4].map(function () { return SK("100%", 84, ";border-radius:16px"); }).join("") + '</div><section class="card pf-sec sk-c" aria-hidden="true">' + SK("50%", 20) + SK("100%", 24) + SK("100%", 24) + SK("100%", 24) + "</section>") +
+          card("Urna para votar", '<p class="mu">Envie este link para quem vai votar. Não precisa de login.</p><div class="ur-a"><button type="button" class="btn sm" id="ur-link">Enviar link</button><a class="btn sec sm" href="' + SITE + LINK[qual] + '" target="_blank" rel="noopener">Abrir urna</a></div>') + '<button type="button" class="btn sec" id="ur-at" style="width:100%;margin-top:14px">Atualizar apuração</button>';
       };
       var carrega = async function () {
-        var b = $q("#ur-at"); b.disabled = true; aviso(dados ? "Atualizando…" : "");
-        var r = await sb.functions.invoke("quick-api", { body: { urna: true } }), tx = "";
+        $q("#ur-at").disabled = true; aviso(dados ? "Atualizando…" : "", 0, 1);
+        try { await buscaUrna(sb); } catch (e) { if (el.isConnected) { aviso(e.message, 1); $q("#ur-at").disabled = false; } return; }
         if (!el.isConnected) return;
-        if (r.error) { try { tx = (await r.error.context.json()).erro; } catch (e) {} aviso(tx && tx != "proibido" ? tx : "Não foi possível carregar a votação. Confira a internet e tente de novo.", 1); $q("#ur-at").disabled = false; return; }
-        dados = r.data; pinta(); aviso("Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".");
+        dados = memoUrna.d; pinta(); aviso("Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".", 0, 1);
       };
-      $q("#ur-q").onclick = function (e) {
-        var b = e.target.closest("[data-ur]"); if (!b) return; qual = b.dataset.ur; busca = "";
-        this.querySelectorAll("[data-ur]").forEach(function (x) { x.classList.toggle("on", x == b); x.setAttribute("aria-pressed", x == b); }); pinta();
+      var marca = function (cx, b) { cx.querySelectorAll("[data-ur]").forEach(function (x) { x.classList.toggle("on", x == b); x.setAttribute("aria-pressed", x == b); }); busca = ""; pinta(); };
+      $q("#ur-q").onclick = function (e) { var b = e.target.closest("[data-ur]"); if (b) { qual = memoUrna.qual = b.dataset.ur; todos = false; marca(this, b); } };
+      $q("#ur-abas").onclick = function (e) { var b = e.target.closest("[data-ur]"); if (b) { aba = b.dataset.ur; marca(this, b); } };
+      el.oninput = function (e) { if (e.target.id == "ur-b") { busca = e.target.value; $q("#ur-r").innerHTML = regs(dados[qual].registros); } };
+      el.onchange = function (e) { if (e.target.id == "ur-e") { esp[qual] = Math.max(0, +e.target.value || 0); try { localStorage.setItem("est_urna_esp", JSON.stringify(esp)); } catch (x) {} } };
+      var baixa = function () {
+        // O nome é digitado por quem vota: o apóstrofo impede que a planilha o leia como fórmula
+        var c = function (v) { v = String(v || ""); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" : "") + v.replace(/"/g, '""') + '"'; };
+        var rows = [["Data", "Quem votou", "Departamento", "Voto 1", "Voto 2", "Voto 3", "Conferência"]].concat(dados[qual].registros.map(function (s) { return [quando(s), s.quem, s.dep, s.votos[0], s.votos[1], s.votos[2], s.avisos.join(", ")]; }));
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(function (r) { return r.map(c).join(";"); }).join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = "votos-" + qual + "-" + A.hoje() + ".csv"; a.click();
       };
-      el.oninput = function (e) { if (e.target.id == "ur-b") { busca = e.target.value; $q("#ur-r").innerHTML = regs(); } };
       el.onclick = async function (e) {
-        if (e.target.id == "ur-at") return carrega();
-        var l = e.target.dataset.urLink; if (!l) return;
-        try { if (navigator.share) await navigator.share({ title: "Urna · " + URNAS[qual][0], url: l }); else { await navigator.clipboard.writeText(l); aviso("Link copiado."); } } catch (x) { if (x.name != "AbortError") prompt("Copie o link:", l); }
+        var b = e.target.closest("button"); if (!b) return;
+        if (b.id == "ur-at") return carrega();
+        if (b.id == "ur-mais") { todos = !todos; return pinta(); }
+        if (b.id == "ur-csv") return baixa();
+        if (b.dataset.urX) {
+          var s = dados[qual].registros.find(function (x) { return x.id == b.dataset.urX; });
+          if (!s || !confirm("Excluir o voto de " + s.quem + "? Não dá para desfazer.")) return;
+          b.disabled = true; b.textContent = "Excluindo…";
+          try { await buscaUrna(sb, { tipo: qual, id: s.id }); } catch (x) { b.disabled = false; b.textContent = "Excluir voto"; return alert(x.message); }
+          dados = memoUrna.d; if (el.isConnected) pinta(); return;
+        }
+        if (b.id != "ur-link") return;
+        var l = SITE + LINK[qual];
+        try { if (navigator.share) await navigator.share({ title: "Urna · " + URNAS[qual], url: l }); else { await navigator.clipboard.writeText(l); aviso("Link copiado."); } } catch (x) { if (x.name != "AbortError") prompt("Copie o link:", l); }
       };
+      main.insertAdjacentHTML("beforeend", '<div class="ur-topo" hidden><button type="button" aria-label="Voltar ao topo">' + I('<path d="m6 15 6-6 6 6"/>') + "</button></div>");
+      var topo = main.lastElementChild; topo.onclick = function () { main.scrollTo({ top: 0, behavior: "smooth" }); };
+      new IntersectionObserver(function (es) { topo.hidden = es[es.length - 1].isIntersecting; }, { root: main }).observe($q("#ur-q"));
       pinta(); carrega();
     }
     function sobre() {
