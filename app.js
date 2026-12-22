@@ -18,6 +18,7 @@
     senha: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     sino: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
     form: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    urna: '<path d="M4 13v6.5a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5V13M2.5 13h19M8 13V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V13M10.3 8l1.4 1.4L14 7"/>',
     balao: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
     sobre: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
     sair: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
@@ -333,6 +334,7 @@
         '<button type="button" class="pf-topo-card" data-pf="editar">' + av(eu, "grande") + '<span class="pf-id"><strong>' + esc(eu.nome || "Sem nome") + "</strong><small>" + esc(eu.email) + '</small><span class="pf-papel ' + esc(eu.role) + '">' + esc(PAPEL[eu.role] || "") + '</span></span><span class="pf-sta">' + I(IC.seta) + "</span></button>" +
         grupo("Conta", item("editar", IC.perfil, "Editar perfil") + item("senha", IC.senha, "Senha e segurança") + item("avisos", IC.sino, "Notificações", sinoOn() ? "Ativadas" : "Desligadas") + item("forms", IC.form, "Meus formulários", admin ? "Todos" : String(fs.length))) +
         (admin && !ctx.lite ? grupo("Gestão", item("acessos", IC.pessoas, "Gerenciar acessos", pend ? '<b class="pf-bolha">' + pend + "</b>" : "") + item("aviso", IC.sino, "Enviar notificação")) : "") +
+        (eu.urna ? grupo("Votação", item("urna", IC.urna, "Painel da urna")) : "") +
         grupo("App", item("contato", IC.balao, "Falar com o administrador") + item("sobre", IC.sobre, "Sobre o app")) +
         '<div class="pf-grupo pf-g-sair">' + item("sair", IC.sair, "Sair da conta", "", "perigo") + "</div>";
     }
@@ -457,12 +459,57 @@
       el.className = "surge";
       el.innerHTML = '<section class="card pf-cab">' + av({ nome: c.nome }, "grande") + '<div class="pf-id"><strong>' + esc(c.nome) + '</strong><small>Administrador do app</small></div></section><section class="card pf-sec"><p class="mu" style="margin-bottom:14px">Dúvida, problema no app ou acesso a um formulário? Chame por aqui.</p><a class="btn wa" style="width:100%;gap:8px;margin-bottom:16px" href="' + wa + '" target="_blank" rel="noopener"><span style="width:20px;height:20px;display:grid" aria-hidden="true">' + I(IC.balao) + '</span>Chamar no WhatsApp</a><div class="pf-ver"><span>Telefone</span><b><a href="' + wa + '" target="_blank" rel="noopener">' + esc(n.replace(/^(\d\d)(\d{4,5})(\d{4})$/, "($1) $2-$3")) + "</a></b></div></section>";
     }
+    // Os votos ficam no Firebase da urna; a função do Supabase confere o acesso e entrega só o que a pessoa pode ver
+    async function urna() {
+      var SITE = "https://operadorthe.github.io/UrnaSantaMaria/", dados = null, qual = "lideres", busca = "";
+      var URNAS = { lideres: ["Liderados → Líderes", "liderados.html", "líder"], voluntarios: ["Líderes → Voluntários", "", "voluntário"] };
+      tela("urna", "Painel da urna", '<div class="pf-mods" id="ur-q">' + Object.keys(URNAS).map(function (k) { return '<button type="button" class="pf-mod' + (k == qual ? " on" : "") + '" data-ur="' + k + '" aria-pressed="' + (k == qual) + '">' + URNAS[k][0] + "</button>"; }).join("") + '</div><div id="ur-c"></div>');
+      var el = $q("#ur-c"), nv = function (s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+      var pct = function (a, b) { return (b ? a / b * 100 : 0).toFixed(1).replace(".", ",") + "%"; };
+      var kpi = function (n, t) { return '<div class="kpi"><span class="num">' + N(n) + "</span><small>" + t + "</small></div>"; };
+      var barra = function (nome, sub, v, max, tot) { return '<div class="cr-tp"><span>' + nome + (sub ? " <small>· " + esc(sub) + "</small>" : "") + '</span><div class="cr-ab" style="--w:' + Math.max(3, v / max * 100) + '%"><i></i><b>' + N(v) + (tot ? " <small>· " + pct(v, tot) + "</small>" : "") + "</b></div></div>"; };
+      var regs = function () {
+        var q = nv(busca), r = dados[qual].registros.filter(function (s) { return nv(s.quem + " " + s.dep + " " + s.votos.join(" ")).includes(q); });
+        return r.length ? r.map(function (s) { return '<div class="ur-r"><strong>' + esc(s.quem) + "</strong><small>" + esc([s.dep, s.quando && new Date(s.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })].filter(Boolean).join(" · ")) + "</small><ol>" + s.votos.map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</ol>" + s.avisos.map(function (x) { return '<span class="bd">' + esc(x) + "</span>"; }).join(" ") + "</div>"; }).join("") : '<p class="mu">Nenhum registro.</p>';
+      };
+      var pinta = function () {
+        var u = URNAS[qual], link = SITE + u[1], h = "";
+        if (dados) {
+          var d = dados[qual], tot = d.validos + d.brancos + d.nulos, max = d.rank.length && d.rank[0].votos;
+          h = '<div class="kpis">' + kpi(d.participantes, d.participantes == 1 ? "participante" : "participantes") + kpi(d.validos, "votos válidos") + kpi(d.brancos, "em branco") + kpi(d.nulos, "nulos") + "</div>" +
+            '<section class="card pf-sec"><h2 class="ur-t">Mais votados</h2>' + (d.rank.length ? '<p class="mu">Porcentagem sobre os votos válidos.</p><div class="ur-l">' + d.rank.map(function (c, i) { return barra("<b>" + (i + 1) + "º</b> " + esc(c.nome), c.dep, c.votos, max, d.validos); }).join("") + "</div>" : '<p class="mu">Ainda sem votos.</p>') + "</section>" +
+            (d.esperados ? '<section class="card pf-sec"><h2 class="ur-t">Participação dos líderes</h2><p class="mu">' + (d.esperados - d.faltam) + " de " + d.esperados + " da lista já votaram.</p>" + (d.faltando && d.faltando.length ? '<p class="q" style="margin-top:12px">Ainda não votaram</p><div class="pf-chips">' + d.faltando.map(function (n) { return '<span class="pf-chip">' + esc(n) + "</span>"; }).join("") + "</div>" : "") + "</section>" : "") +
+            (d.deps.length ? '<section class="card pf-sec"><h2 class="ur-t">Participantes por departamento</h2><div class="ur-l">' + d.deps.map(function (x) { return barra(esc(x[0]), "", x[1], d.deps[0][1]); }).join("") + "</div></section>" : "") +
+            (d.registros ? '<section class="card pf-sec"><h2 class="ur-t">Quem votou em quem</h2><p class="mu">Só administradores veem esta parte.</p><input id="ur-b" type="search" placeholder="Buscar nome, departamento ou voto" aria-label="Buscar nos registros" value="' + esc(busca) + '"><div id="ur-r">' + regs() + "</div></section>" : "");
+        }
+        el.innerHTML = (h || '<div class="kpis" aria-hidden="true">' + [1, 2, 3, 4].map(function () { return SK("100%", 84, ";border-radius:16px"); }).join("") + '</div><section class="card pf-sec sk-c" aria-hidden="true">' + SK("50%", 20) + SK("100%", 24) + SK("100%", 24) + SK("100%", 24) + "</section>") +
+          '<section class="card pf-sec"><h2 class="ur-t">Urna para votar</h2><p class="mu">Envie este link para quem vai votar. Não precisa de login.</p><div class="ur-a"><button type="button" class="btn sm" data-ur-link="' + link + '">Enviar link</button><a class="btn sec sm" href="' + link + '" target="_blank" rel="noopener">Abrir urna</a></div>' + (admin ? '<p class="mu" style="margin-top:14px">Para excluir um voto ou baixar a planilha, use o <a href="' + SITE + 'painel.html" target="_blank" rel="noopener">painel completo</a>, com o login da urna.</p>' : "") + '</section><button type="button" class="btn sec" id="ur-at" style="width:100%;margin-top:14px">Atualizar apuração</button>';
+      };
+      var carrega = async function () {
+        var b = $q("#ur-at"); b.disabled = true; aviso(dados ? "Atualizando…" : "");
+        var r = await sb.functions.invoke("quick-api", { body: { urna: true } }), tx = "";
+        if (!el.isConnected) return;
+        if (r.error) { try { tx = (await r.error.context.json()).erro; } catch (e) {} aviso(tx && tx != "proibido" ? tx : "Não foi possível carregar a votação. Confira a internet e tente de novo.", 1); $q("#ur-at").disabled = false; return; }
+        dados = r.data; pinta(); aviso("Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".");
+      };
+      $q("#ur-q").onclick = function (e) {
+        var b = e.target.closest("[data-ur]"); if (!b) return; qual = b.dataset.ur; busca = "";
+        this.querySelectorAll("[data-ur]").forEach(function (x) { x.classList.toggle("on", x == b); x.setAttribute("aria-pressed", x == b); }); pinta();
+      };
+      el.oninput = function (e) { if (e.target.id == "ur-b") { busca = e.target.value; $q("#ur-r").innerHTML = regs(); } };
+      el.onclick = async function (e) {
+        if (e.target.id == "ur-at") return carrega();
+        var l = e.target.dataset.urLink; if (!l) return;
+        try { if (navigator.share) await navigator.share({ title: "Urna · " + URNAS[qual][0], url: l }); else { await navigator.clipboard.writeText(l); aviso("Link copiado."); } } catch (x) { if (x.name != "AbortError") prompt("Copie o link:", l); }
+      };
+      pinta(); carrega();
+    }
     function sobre() {
       tela("sobre", "Sobre o app", '<section class="card pf-sobre"><img src="icon-192.png" alt="" width="72" height="72"><strong>VerboSantaMaria</strong><small>Verbo da Vida Santa Maria</small><span class="pf-chip">Versão ' + esc(ctx.ver) + '</span><p class="mu">Maná Diário, avisos e formulários da igreja num só lugar. O app se atualiza sozinho.</p></section>');
     }
     main.onclick = function (e) {
       var t = e.target.closest("[data-pf]"); if (!t || !main.contains(t)) return;
-      ({ voltar: function () { history.back(); }, editar: editar, senha: senha, forms: meusForms, contato: contato, sobre: sobre, aviso: enviarAviso, avisos: function () { document.getElementById("sino").click(); }, acessos: function () { ctx.ir("acessos"); }, sair: function () { if (confirm("Sair da conta neste aparelho?")) ctx.sair(); } })[t.dataset.pf]();
+      ({ voltar: function () { history.back(); }, editar: editar, senha: senha, forms: meusForms, contato: contato, urna: urna, sobre: sobre, aviso: enviarAviso, avisos: function () { document.getElementById("sino").click(); }, acessos: function () { ctx.ir("acessos"); }, sair: function () { if (confirm("Sair da conta neste aparelho?")) ctx.sair(); } })[t.dataset.pf]();
     };
     pfVolta = function () { if (sub && main.querySelector(".pf-bar") && !(history.state || {}).pf && (history.state || {}).t == "perfil") lista(); };
     lista();
